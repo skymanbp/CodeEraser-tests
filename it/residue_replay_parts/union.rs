@@ -51,6 +51,11 @@ impl Union {
         &self.session.keys
     }
 
+    /// The union as the measurement reads it (keys and wide keys).
+    pub fn session(&self) -> &Session {
+        &self.session
+    }
+
     /// The shipped rule's measurement of one edit against the union.
     pub fn measure(&self, e: &Edit, lang: Lang) -> Findings {
         self.measure_bound(e, lang, &Binding::default())

@@ -17,17 +17,23 @@ use serde_json::{Value, json};
 const RESIDUE: &str = "# Notes\n\nretry_count is no longer needed.\n";
 
 /// A user row carrying a typed prompt.
-fn said(text: &str) -> Value {
+pub(crate) fn said(text: &str) -> Value {
     json!({"type": "user", "message": {"content": text}})
 }
 
-/// A Write of `content` to a new file: the assistant's call and the
-/// user row answering it, with the `toolUseResult` a main record holds.
-fn created(content: &str) -> [Value; 2] {
+/// A Write of `content` to `path` (a new file when `before` is None):
+/// the assistant's call and the user row answering it, with the
+/// `toolUseResult` a main record holds.
+pub(crate) fn written(path: &str, before: Option<&str>, content: &str) -> [Value; 2] {
     let id = "toolu_control";
-    let input = json!({"file_path": "notes.md", "content": content});
+    let input = json!({"file_path": path, "content": content});
     let call = json!({"type": "tool_use", "id": id, "name": "Write", "input": input});
-    let result = json!({"filePath": "notes.md", "type": "create", "content": content});
+    let result = match before {
+        None => json!({"filePath": path, "type": "create", "content": content}),
+        Some(b) => {
+            json!({"filePath": path, "type": "update", "content": content, "originalFile": b})
+        }
+    };
     let answer = json!({"type": "tool_result", "tool_use_id": id});
     [
         json!({"type": "assistant", "message": {"content": [call]}}),
@@ -40,7 +46,7 @@ fn created(content: &str) -> [Value; 2] {
 fn walked(between: usize) -> Counts {
     let mut rows = vec![said("remove `retry_count`")];
     rows.extend((0..between).map(|_| said("go on")));
-    rows.extend(created(RESIDUE));
+    rows.extend(written("notes.md", None, RESIDUE));
     let text: String = rows.iter().map(|r| format!("{r}\n")).collect();
     let mut reader = record(&format!("round-control-{between}"), &text);
     let (mut link, mut counts) = (tombstone_link(), Counts::default());

@@ -174,3 +174,28 @@ fn a_live_key_ticks_until_its_lifetime_runs_out() {
     };
     assert!(lines[1..].iter().all(tick), "{lines:?}");
 }
+
+/// Plan v2.36 step 4: a prompt past `instruct_prompt_sentences` sentences
+/// while a key is live leaves a tick carrying `long`; it renews nothing
+/// though it spells the instruction again — the key ages as under plain
+/// ticks (birth, the long tick, two ticks; the last prompt writes none).
+#[test]
+fn a_long_prompt_ticks_with_long_and_renews_nothing() {
+    let dir = common::tmp("prompt-hook-long");
+    let cap = codeeraser::tombstone::vocab::v().instruct_prompt_sentences;
+    let long = "remove `old_flag`.\n".repeat(cap + 1);
+    let said = [
+        "remove `old_flag`",
+        long.as_str(),
+        "hello",
+        "hello",
+        "hello",
+    ];
+    said.iter()
+        .for_each(|p| drop(prompt(&dir, &common::prompt_envelope(&dir, p))));
+    let lines = instruct_lines(&dir);
+    assert_eq!(lines.len(), 4, "{lines:?}");
+    assert_eq!(lines[1]["long"], json!(true), "{}", lines[1]);
+    assert_eq!(lines[1]["names"], json!([]), "{}", lines[1]);
+    assert!(lines.iter().filter(|l| l["long"] == true).count() == 1);
+}

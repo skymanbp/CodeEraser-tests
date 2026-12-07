@@ -13,13 +13,25 @@
 //! (it/residue_instruct_replay.rs): `instruct` walks and counts. The
 //! first round of step 3 (it/residue_round_replay.rs): `round` measures
 //! every edit with the session's instruction binding set and judges it.
+//! The step-4 instruments: `sample_recall`, `frame_trace` with
+//! `binding_counts` and `prompt_sizes`, `evidence_cells` with
+//! `negation_reach` and `mark_candidates`.
 
+pub mod binding_counts;
+pub mod evidence_cells;
 pub mod filters;
+pub mod frame_trace;
 pub mod instruct;
 pub mod judge;
+pub mod mark_candidates;
 pub mod merge;
+pub mod negation_reach;
+pub mod prompt_sizes;
 pub mod round;
+pub mod round_extra;
+pub mod run;
 pub mod sample;
+pub mod sample_recall;
 pub mod sample_write;
 pub mod select;
 pub mod strata;

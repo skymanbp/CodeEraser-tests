@@ -22,31 +22,20 @@
 //! the subject gave when that name was no instructed one), then asks the
 //! core again: the message rows it would judge instructed sites.
 
-use crate::residue_replay_parts::round::{Instructed, flush, judge, private_list};
+use crate::residue_replay_parts::round::{Instructed, judge};
+use crate::residue_replay_parts::round_extra::Declaring;
+use crate::residue_replay_parts::run::{Run, public};
 use crate::residue_round_replay::print_sites;
-use crate::tombstone_replay::{history, loaded, text_of, tombstone_link};
+use crate::tombstone_replay::{loaded, text_of};
 use codeeraser::corelink::Link;
 use codeeraser::scan::lang::Lang;
-use codeeraser::tombstone::instruct::{Binding, Declared, read};
+use codeeraser::tombstone::instruct::{Binding, read};
 use codeeraser::tombstone::{self, Findings, PairText, Policy, Session, names, wire};
-use std::collections::BTreeSet;
 use std::io::Write;
 use std::path::Path;
 
 /// The message surface's name (audit::tombstone::MESSAGE).
 const MESSAGE: &str = "COMMIT_EDITMSG";
-
-/// What a subject's plain phrase may name: the commit's erased keys.
-struct ErasedOnly<'a>(&'a BTreeSet<u64>);
-
-impl Declared for ErasedOnly<'_> {
-    fn declares(&self, key: u64) -> bool {
-        self.0.contains(&key)
-    }
-    fn any(&self) -> bool {
-        !self.0.is_empty()
-    }
-}
 
 /// What the route counts; `erased_sites` = the sites the erased or
 /// session source made (the core's sites minus its instructed table).
@@ -64,15 +53,19 @@ pub(crate) struct Counts {
 #[test]
 #[ignore = "git-history instrument: run by hand, see the module header"]
 fn tombstone_subject_replay() {
-    let (root, shas) = history();
-    let mut out = private_list("CE_TOMBSTONE_ROUND_OUT");
-    let mut link = tombstone_link();
+    let mut p = public("CE_TOMBSTONE_ROUND_OUT");
     let mut c = Counts::default();
-    for sha in &shas {
-        let sink = out.as_mut().map(|w| w as &mut dyn Write);
-        commit(&root, sha, &mut link, &mut c, sink);
+    for sha in &p.shas {
+        commit(
+            &p.root,
+            sha,
+            &mut p.run.link,
+            &mut c,
+            Run::sink(&mut p.run.out),
+        );
     }
-    flush(&mut out);
+    p.run.finish();
+    let shas = &p.shas;
     println!(
         "commit-title route: subject read with Declared = the commit's erased keys, no index; message = the whole message; budget 0"
     );
@@ -107,7 +100,8 @@ pub(crate) fn commit(
     let policy = Policy::default();
     let erased = tombstone::erased_keys(&pairs, &policy);
     let subject = msg.lines().find(|l| !l.trim().is_empty()).unwrap_or("");
-    let r = read(subject, &policy, &ErasedOnly(&erased));
+    // what a subject's plain phrase may name: the commit's erased keys
+    let r = read(subject, &policy, &Declaring(erased));
     c.read += 1;
     c.framed += usize::from(r.frames > 0);
     c.names += r.names.len();

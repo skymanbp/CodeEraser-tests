@@ -10,12 +10,12 @@
 //! union. Counts only; each instructed site's identity (record stem and
 //! tool_use id, never a text) goes to the private list.
 
-use super::instruct::NoIndex;
+use super::round_extra::Extra;
 use super::stream::{Edit, Event};
 use super::union::{Class, Union, classify};
 use codeeraser::corelink::Link;
 use codeeraser::scan::lang::Lang;
-use codeeraser::tombstone::instruct::{Binding, Live, line, read, revoked};
+use codeeraser::tombstone::instruct::{Binding, Declared, Live, Reading, line, read, revoked};
 use codeeraser::tombstone::vocab::v;
 use codeeraser::tombstone::{Findings, Judged, Kind, Policy, names, wire};
 use serde_json::Value;
@@ -30,8 +30,18 @@ fn limits() -> [usize; 3] {
     [v().instruct_live_prompts, 20, usize::MAX]
 }
 
+/// The half of the `instruct` line one prompt leaves after `lines` —
+/// the prompt hook's reading with no index, revocations read against
+/// every key the session ever instructed (module doc), plain phrases
+/// naming what `repo` declares — and the reading.
+pub fn prompt_line(lines: &[Value], text: &str, repo: &dyn Declared) -> (Value, Reading) {
+    let r = read(text, &Policy::default(), repo);
+    let ever = Live::fold(lines, usize::MAX);
+    (line(&r, &revoked(text, &ever, &r)), r)
+}
+
 /// The shipped bind mask (`instruct_bind_shapes`).
-fn bind_shapes() -> u8 {
+pub fn bind_shapes() -> u8 {
     u8::try_from(v().instruct_bind_shapes).unwrap_or(u8::MAX)
 }
 
@@ -113,6 +123,8 @@ pub struct Walk<'a> {
     /// of them those after it.
     bindable: bool,
     judged: [usize; 2],
+    /// The step-4 readers (round_extra.rs).
+    pub extra: Extra<'a>,
 }
 
 impl<'a> Walk<'a> {
@@ -126,16 +138,16 @@ impl<'a> Walk<'a> {
             generic: Default::default(),
             bindable: false,
             judged: [0, 0],
+            extra: Extra::default(),
         }
     }
 
     pub fn event(&mut self, e: Event) {
         match e {
             Event::Prompt(text) => {
-                let r = read(&text, &Policy::default(), &NoIndex);
+                let (l, r) = prompt_line(&self.lines, &text, self.extra.repo());
                 self.bindable |= r.names.iter().any(|n| n.shapes & bind_shapes() != 0);
-                let ever = Live::fold(&self.lines, usize::MAX);
-                self.lines.push(line(&r, &revoked(&text, &ever, &r)));
+                self.lines.push(l);
             }
             Event::Summary => {}
             Event::Edit(edit) => {
@@ -195,7 +207,8 @@ impl<'a> Walk<'a> {
             }
             self.tally(i, e, &live, b, f, j);
         }
-        let f = &done[0].1;
+        let (_, f, j) = &done[0];
+        self.extra.edit(e, lang, self.union.session(), (f, j));
         self.union.fold(e, lang, f);
     }
 

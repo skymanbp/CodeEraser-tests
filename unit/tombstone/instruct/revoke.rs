@@ -33,6 +33,8 @@ add shipping_fee back. Remove shipping_fee again. || shipping_fee || -
 别管树上的猴子 || 树上的猴子 || -
 ```\nadd shipping_fee back\n``` || shipping_fee || -
 add shipping_fee back || - || -
+add shipping_fee back\nb\nc\nd\ne\nf\ng\nh\ni\nj\nk\nl || shipping_fee || shipping_fee
+add shipping_fee back\nb\nc\nd\ne\nf\ng\nh\ni\nj\nk\nl\nm || shipping_fee || -
 "#;
 
 fn list(cell: &str) -> Vec<&str> {

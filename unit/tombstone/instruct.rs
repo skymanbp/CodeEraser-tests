@@ -76,6 +76,37 @@ remove the helper named `foo_bar` now || - || 1 0 || foo_bar:1:q
 把东坡肉删掉了 || 东坡肉 || 1 0 || 东坡肉:1:d
 删掉了 foo_bar || - || 1 0 || foo_bar:1:i
 不要写了 || - || 1 0 || -
+# Step 4: an avoid frame that opens its clause is read, with or
+# without lead words before it, after a comma that is a clause break,
+# a Chinese one with a lead particle glued or apart.
+please don't use foo_bar || - || 1 0 || foo_bar:2:i
+and also never write foo_bar || - || 1 0 || foo_bar:2:i
+ok, don't use foo_bar || - || 1 0 || foo_bar:2:i
+不要写 foo_bar || - || 1 0 || foo_bar:2:i
+了不要写 foo_bar || - || 1 0 || foo_bar:2:i
+了，不要写 foo_bar || - || 1 0 || foo_bar:2:i
+# Step 4: a subject, a relative clause, a noun before the negation:
+# the avoid frame is not read (`ship` and `list` are no avoid verbs, so
+# those two sentences open no frame at all; their analogues do).
+we do not ship foo_bar || - || 0 0 || -
+we do not use foo_bar || - || 0 0 || -
+the keys you do not list keep their values || - || 0 0 || -
+the keys you do not mention keep their values || - || 0 0 || -
+他们不要写 foo_bar || - || 0 0 || -
+# Step 4: remove frames are not touched.
+we remove foo_bar || - || 1 0 || foo_bar:1:i
+# Step 4: the backward scan skips fillers and ends at a
+# coordinating word, the sentence start or a clause break.
+remove `abc_d` and do not write foo_bar || - || 2 0 || abc_d:1:q foo_bar:2:i
+controls and masks you do not mention keep foo_bar || - || 0 0 || -
+Please do not use foo_bar || - || 1 0 || foo_bar:2:i
+abc_d，也不要写 foo_bar || - || 1 0 || foo_bar:2:i
+abc_d 也不要写 foo_bar || - || 1 0 || foo_bar:2:i
+你不要写 foo_bar || - || 1 0 || foo_bar:2:i
+# Step 4: a hortative subject opens the order (`let's not`); a third-person
+# one describes (above), as does the English `we` (`we do not ship`, above).
+我们不要写 retry_count || - || 1 0 || retry_count:2:i
+咱们别用 old_flag || - || 1 0 || old_flag:2:i
 "#;
 
 fn shapes(letters: &str) -> u8 {
