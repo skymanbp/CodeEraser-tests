@@ -10,12 +10,15 @@
 //! and `told` (word lists in `words`) mark candidates, `strata` makes
 //! the capped deterministic choice, `sample_write` is pass 2 (the
 //! chosen sessions' records and prompts). The instruction leg
-//! (it/residue_instruct_replay.rs): `instruct` walks and counts.
+//! (it/residue_instruct_replay.rs): `instruct` walks and counts. The
+//! first round of step 3 (it/residue_round_replay.rs): `round` measures
+//! every edit with the session's instruction binding set and judges it.
 
 pub mod filters;
 pub mod instruct;
 pub mod judge;
 pub mod merge;
+pub mod round;
 pub mod sample;
 pub mod sample_write;
 pub mod select;

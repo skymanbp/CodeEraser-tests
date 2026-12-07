@@ -246,6 +246,13 @@ fn residue_strata_cap_one_session() {
     assert_eq!((K.len(), CAP.len()), (STRATA.len(), STRATA.len()));
 }
 
+/// A synthetic record written under the test's tmp dir, opened.
+pub(crate) fn record(name: &str, text: &str) -> Reader {
+    let path = crate::common::tmp(name).join("s.jsonl");
+    std::fs::write(&path, text).expect("the record is written");
+    Reader::open(&path).expect("the record opens")
+}
+
 /// A synthetic two-row record: a plain prompt, then a user row with
 /// `isCompactSummary: true` and a text body. The stream yields the
 /// prompt once and the summary as a skipped summary, never a prompt.
@@ -257,9 +264,7 @@ fn residue_stream_skips_continuation_summaries() {
         r#"{"type":"user","timestamp":"t2","isCompactSummary":true,"message":{"content":[{"type":"text","text":"Summary of the earlier part of a session"}]}}"#,
         "\n"
     );
-    let path = crate::common::tmp("residue-stream-summary").join("s.jsonl");
-    std::fs::write(&path, RECORD).expect("the record is written");
-    let mut reader = Reader::open(&path).expect("the record opens");
+    let mut reader = record("residue-stream-summary", RECORD);
     let (mut prompts, mut summaries) = (Vec::new(), 0);
     while let Some((_, e)) = reader.next_event() {
         match e {

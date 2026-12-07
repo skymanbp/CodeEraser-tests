@@ -9,7 +9,8 @@
 //! is ABSENT here by design: the staged twin shares one name word and
 //! the core's role bit wants two — similar_face.rs seeds the pair that
 //! earns it), precommit, commitmsg, instruct (0.15.0, the
-//! UserPromptSubmit leg) — volatile fields
+//! UserPromptSubmit leg, and its tick), the instructed residue and a
+//! wide erasure (plan v2.36 step 3) — volatile fields
 //! normalized (ts_ms,
 //! elapsed_ms, absolute file path); key sets, schema/event tags,
 //! counts, mode, and degraded flags must match byte-for-byte.
@@ -80,7 +81,8 @@ fn asked_write_settles(dir: &Path) {
 /// The degraded shape has its own deterministic leg
 /// (hook_traces::an_unreachable_daemon_degrades_the_four_class_leg).
 /// Entry 18 (0.15.0): a prompt instructing a removal logs the
-/// `instruct` line (integers only).
+/// `instruct` line (integers only); entry 19 (plan v2.36 step 3): the
+/// next prompt reads nothing and ticks.
 fn closing_faces(dir: &Path) {
     let daemon = common::spawn_daemon_ready(dir);
     common::run_hook_alive(
@@ -104,6 +106,25 @@ fn closing_faces(dir: &Path) {
     );
     let ask = common::prompt_envelope(dir, "remove `old_flag`");
     common::run_hook(dir, &["prompt", "--hook"], &ask);
+    let tick = common::prompt_envelope(dir, "hello there");
+    common::run_hook(dir, &["prompt", "--hook"], &tick);
+}
+
+/// Entries 20+21 (plan v2.36 step 3): a write putting the instructed
+/// name back as prose logs the tombstone line with `instructed_live`
+/// and `judged.instructed`; entries 22+23: a write erasing a heading
+/// that is one wide run logs `erased_wide`.
+fn instructed_and_wide(dir: &Path) {
+    let residue = "# Notes\n\nold_flag is no longer needed.\n";
+    let env = common::pretooluse_envelope_at(dir, "notes.md", "Write", residue);
+    common::run_hook(dir, &["probe", "--hook"], &env);
+    std::fs::write(
+        dir.join("menu.md"),
+        "# Menu\n\n## \u{4e1c}\u{5761}\u{8089}\n",
+    )
+    .expect("menu");
+    let env = common::pretooluse_envelope_at(dir, "menu.md", "Write", "# Menu\n");
+    common::run_hook(dir, &["probe", "--hook"], &env);
 }
 
 #[test]
@@ -150,8 +171,10 @@ fn feed_shape_matches_golden() {
     let dead = "fn gone() -> i32 {\n    return 1;\n    let _late = 2;\n}\n";
     let flow = common::pretooluse_envelope_at(&dir, "c.rs", "Write", dead);
     common::run_hook(&dir, &["probe", "--hook"], &flow);
-    // entries 15-18: the stop audit, the two git-hook faces, the prompt leg
+    // entries 15-19: the stop audit, the two git-hook faces, the prompt leg
     closing_faces(&dir);
+    // entries 20-23: the instructed residue and the wide erasure
+    instructed_and_wide(&dir);
     common::assert_matches_golden(
         &normalized_feed(&dir),
         &common::golden_path("observe-feed/feed.golden.json"),

@@ -30,7 +30,7 @@ fn a_refused_request_keeps_the_daemons_core_for_the_next_hook() {
         "the core's refusal, named: {refused}"
     );
     let judged = ask(&Request::Tombstone {
-        rows: vec![[0, 1, 1]],
+        rows: vec![vec![0, 1, 1]],
         budget: None,
     });
     assert!(

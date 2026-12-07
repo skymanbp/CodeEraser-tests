@@ -16,7 +16,6 @@ use codeeraser::fourclass::session;
 use codeeraser::tombstone::role::Witness;
 use codeeraser::tombstone::texts::{self, Side};
 use codeeraser::tombstone::{self, Judged, PairText, Policy, wire};
-use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 fn repo() -> PathBuf {
@@ -31,25 +30,52 @@ fn commits(root: &Path, limit: Option<usize>) -> Vec<String> {
     }
 }
 
-/// One commit's measurement, or None when it has no parent (the root
+/// One commit's loaded pairs, or None when it has no parent (the root
 /// commit erases nothing: there is no before) or git could not pair it.
-fn measure_commit(root: &Path, sha: &str) -> Option<tombstone::Findings> {
+pub(crate) fn loaded(root: &Path, sha: &str) -> Option<Vec<texts::Loaded>> {
     let parent = format!("{sha}^");
     crate::common::revision_exists(root, &parent).then_some(())?;
     let pairs = session::scoped_pairs(root, &[&parent, sha])?;
     let (loaded, _) = texts::load(root, &pairs, Side::Rev(&parent), Side::Rev(sha))?;
-    let pairs: Vec<PairText> = loaded
-        .iter()
-        .map(|l| PairText {
-            rel: &l.rel,
-            before: &l.before,
-            after: &l.after,
-            lang: l.lang,
-        })
-        .collect();
+    Some(loaded)
+}
+
+/// One loaded pair as the measurement reads it.
+pub(crate) fn text_of(l: &texts::Loaded) -> PairText<'_> {
+    PairText {
+        rel: &l.rel,
+        before: &l.before,
+        after: &l.after,
+        lang: l.lang,
+    }
+}
+
+/// The history a replay walks: the checkout and its first-parent
+/// commits, newest first, `CE_TOMBSTONE_LIMIT` of them.
+pub(crate) fn history() -> (PathBuf, Vec<String>) {
+    let root = repo();
+    let limit = std::env::var("CE_TOMBSTONE_LIMIT")
+        .ok()
+        .and_then(|s| s.parse().ok());
+    let shas = commits(&root, limit);
+    (root, shas)
+}
+
+/// One core link offering the tombstone family (every replay judges
+/// over one).
+pub(crate) fn tombstone_link() -> Link {
+    codeeraser::corelink::judged::open(&crate::common::core_bin(), wire::CAP)
+        .expect("a core offering the tombstone family")
+}
+
+/// One commit's measurement (None as `loaded`).
+fn measure_commit(root: &Path, sha: &str) -> Option<tombstone::Findings> {
+    let loaded = loaded(root, sha)?;
+    let pairs: Vec<PairText> = loaded.iter().map(text_of).collect();
     Some(tombstone::measure(
         &pairs,
-        &BTreeSet::new(),
+        &tombstone::Session::default(),
+        &tombstone::instruct::Binding::default(),
         &Policy::default(),
     ))
 }
@@ -106,13 +132,8 @@ fn row(sha: &str, f: &tombstone::Findings, j: &Judged) -> String {
 #[test]
 #[ignore = "git-history instrument: run by hand, see the module header"]
 fn tombstone_replay() {
-    let root = repo();
-    let limit = std::env::var("CE_TOMBSTONE_LIMIT")
-        .ok()
-        .and_then(|s| s.parse().ok());
-    let shas = commits(&root, limit);
-    let mut link: Link = codeeraser::corelink::judged::open(&crate::common::core_bin(), wire::CAP)
-        .expect("a core offering tombstone/1");
+    let (root, shas) = history();
+    let mut link = tombstone_link();
     let (mut walked, mut fired, mut label, mut prose, mut exempt, mut seg) =
         (0usize, 0usize, 0usize, 0usize, 0usize, 0usize);
     println!(

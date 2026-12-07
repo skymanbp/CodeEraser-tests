@@ -21,6 +21,8 @@ fn leg(tier: &str, judged: Result<Judged, String>, unread: usize) -> Leg {
         line: 3,
         kind: Kind::Prose,
         marks: 1,
+        negs: 0,
+        source: 1,
         names: 1,
         name: String::new(),
         excerpt: String::new(),
@@ -35,6 +37,7 @@ fn leg(tier: &str, judged: Result<Judged, String>, unread: usize) -> Leg {
         erased: 1,
         unread,
         bounded: 0,
+        instructed: None,
     }
 }
 
@@ -44,6 +47,7 @@ fn over() -> Result<Judged, String> {
         label: 0,
         prose: 1,
         over: true,
+        ..Judged::default()
     })
 }
 
@@ -141,4 +145,25 @@ fn the_fallback_says_what_blocked_under_the_mount_and_where_it_goes() {
         },
     ];
     assert_eq!(got, want);
+}
+
+/// The instructed sites ride their own optional row (plan v2.36 step
+/// 3): absent when there are none, `[count, kinds, overInstructed]`
+/// when there are — and they never block by the local rule.
+#[test]
+fn the_instructed_row_rides_only_when_there_are_instructed_sites() {
+    let none = leg("deny", Ok(Judged::default()), 0);
+    let some = Leg {
+        instructed: Some([1, 1, 1]),
+        ..leg("deny", Ok(Judged::default()), 0)
+    };
+    let at = |t| Said {
+        tomb: Some(t),
+        git: true,
+        ..Said::bare(Face::Commitmsg)
+    };
+    let rows = |s: &Said| request(s).body()["rows"]["instructed"].clone();
+    assert_eq!(rows(&at(&none)), serde_json::Value::Null);
+    assert_eq!(rows(&at(&some)), serde_json::json!([[1, 1, 1]]));
+    assert!(!at(&some).blocked());
 }

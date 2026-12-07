@@ -1,5 +1,5 @@
 use super::*;
-use std::collections::BTreeSet;
+use instruct::Binding;
 use std::path::Path;
 
 /// A changeset pair from its four parts — the one constructor the
@@ -14,13 +14,22 @@ pub(super) fn pair<'a>(rel: &'a str, before: &'a str, after: &'a str, lang: Lang
     }
 }
 
-/// A changeset measured with nothing declared in ce.toml.
-pub(super) fn plain(pairs: &[PairText], session: &BTreeSet<u64>) -> Findings {
-    measure(pairs, session, &Policy::default())
+/// A changeset measured with nothing declared in ce.toml and no
+/// instruction source.
+pub(super) fn plain(pairs: &[PairText], session: &Session) -> Findings {
+    measure(pairs, session, &Binding::default(), &Policy::default())
 }
 
-pub(super) fn none() -> BTreeSet<u64> {
-    BTreeSet::new()
+pub(super) fn none() -> Session {
+    Session::default()
+}
+
+/// A session union of these erased keys (no wide ones).
+pub(super) fn carried(keys: &[u64]) -> Session {
+    Session {
+        keys: keys.iter().copied().collect(),
+        ..Session::default()
+    }
 }
 
 /// The exemptions as rows: (file, segment start, witness, tokens).
@@ -53,6 +62,7 @@ fn judged_all(f: &Findings, label: usize, prose: usize) -> Judgment {
         label,
         prose,
         over: false,
+        ..Judged::default()
     })
 }
 
@@ -203,7 +213,7 @@ fn the_table_declares_ledgers_and_vocabulary() {
             Lang::Markdown,
         ),
     ];
-    let f = measure(&pairs, &none(), &policy);
+    let f = measure(&pairs, &none(), &Binding::default(), &policy);
     let erased: Vec<&str> = f.erased.iter().map(|n| n.text.as_str()).collect();
     assert_eq!(
         erased,
@@ -231,7 +241,7 @@ fn the_table_declares_ledgers_and_vocabulary() {
 
 #[test]
 fn a_name_erased_earlier_in_the_session_still_binds() {
-    let session = BTreeSet::from([names::key("dongpo")]);
+    let session = carried(&[names::key("dongpo")]);
     let pairs = [pair(
         "r.md",
         "# Menu\n",

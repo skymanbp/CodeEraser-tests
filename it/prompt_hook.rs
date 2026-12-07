@@ -2,7 +2,8 @@
 //! one `instruct` line of integers per prompt that reads a frame, keeps
 //! a sentence or revokes a key; nothing on stdout and exit 0 on every
 //! path; the prompt's text nowhere on disk, on stdout or on stderr; and
-//! a later plain mention revoking an earlier instruction. Synthetic
+//! a later plain mention revoking an earlier instruction; a live key's
+//! ticks (plan v2.36 step 3). Synthetic
 //! text only — the exam's own prompts for the i06 pair.
 
 use crate::common;
@@ -98,14 +99,31 @@ fn the_prompt_text_reaches_no_file_and_no_stream() {
     common::build_index(&dir);
     let sentinels = ["zqx_sentinel_one", "zqxsentinel", "猬猿獭貘鸮鹮"];
     let text = "remove `zqx_sentinel_one` and drop the zqxsentinel helper. 不要写猬猿獭貘鸮鹮";
-    let out = prompt(&dir, &common::prompt_envelope(&dir, text));
+    let mut stderr = prompt(&dir, &common::prompt_envelope(&dir, text)).stderr;
     let line = instruct_lines(&dir).pop().expect("an instruct line");
     assert_eq!(line["index"], "symbols", "{line}");
+    // plan v2.36 step 3: two ticks, a write putting the names back as
+    // residue (the hook's only; never landed), and the Stop audit
+    for _ in 0..2 {
+        stderr.extend(prompt(&dir, &common::prompt_envelope(&dir, "hello there")).stderr);
+    }
+    let residue = "# Notes\n\nzqx_sentinel_one is no longer needed. 猬猿獭貘鸮鹮不再需要。\n";
+    let write = common::pretooluse_envelope_at(&dir, "notes.md", "Write", residue);
+    stderr.extend(common::hook_output(&dir, &["probe", "--hook"], &write, &[]).stderr);
+    let stop = common::stop_envelope(&dir, false);
+    stderr.extend(common::hook_output(&dir, &["audit", "--hook"], &stop, &[]).stderr);
+    common::shutdown_daemon(&dir);
+    assert!(
+        common::observe_lines(&dir)
+            .iter()
+            .any(|l| l["event"] == "tombstone"),
+        "the residue write was measured"
+    );
     let files = every_file(&dir);
     assert!(files.iter().any(|f| f.ends_with("observe.ndjson")));
     for s in sentinels {
         let hit = |bytes: &[u8]| bytes.windows(s.len()).any(|w| w == s.as_bytes());
-        assert!(!hit(&out.stderr), "stderr carries `{s}`");
+        assert!(!hit(&stderr), "stderr carries `{s}`");
         for f in &files {
             let bytes = std::fs::read(f).expect("read");
             assert!(!hit(&bytes), "{} carries `{s}`", f.display());
@@ -135,4 +153,24 @@ fn a_later_plain_mention_revokes_the_exam_pair() {
     assert_eq!(lines[0]["names"], json!([[fee, 2, 1]]), "{}", lines[0]);
     assert_eq!(lines[1]["revoked"], json!([fee]), "{}", lines[1]);
     assert_eq!(lines[1]["frames"], 0, "{}", lines[1]);
+}
+
+/// The clock (plan v2.36 step 3): while a key is live every prompt
+/// leaves one line, a tick (empty tables, zero counters) when it reads
+/// nothing; with the shipped lifetime 2 the third later prompt's tick
+/// takes the key past it, and the fourth writes nothing.
+#[test]
+fn a_live_key_ticks_until_its_lifetime_runs_out() {
+    let dir = common::tmp("prompt-hook-ticks");
+    prompt(&dir, &common::prompt_envelope(&dir, "remove `old_flag`"));
+    for _ in 0..4 {
+        prompt(&dir, &common::prompt_envelope(&dir, "hello there"));
+    }
+    let lines = instruct_lines(&dir);
+    assert_eq!(lines.len(), 4, "birth and three ticks: {lines:?}");
+    let tick = |l: &Value| {
+        [&l["names"], &l["wide"], &l["revoked"]] == [&json!([]); 3]
+            && [&l["frames"], &l["kept"], &l["refused"]] == [&json!(0); 3]
+    };
+    assert!(lines[1..].iter().all(tick), "{lines:?}");
 }

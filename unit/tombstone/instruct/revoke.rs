@@ -46,11 +46,13 @@ fn list(cell: &str) -> Vec<&str> {
 fn live_of(cell: &str) -> Live {
     let mut live = Live::default();
     for s in list(cell) {
-        live.keys.insert(key(s));
-        if !s.chars().any(|c| c.is_ascii()) {
-            let n = s.chars().count();
-            live.wide.entry(n).or_default().insert(key(s));
-        }
+        let wide = !s.chars().any(|c| c.is_ascii());
+        let chars = wide.then(|| s.chars().count());
+        let k = crate::tombstone::instruct::LiveKey {
+            chars,
+            ..Default::default()
+        };
+        live.insert(key(s), k);
     }
     live
 }

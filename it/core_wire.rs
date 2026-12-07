@@ -48,7 +48,8 @@ fn corelink_open_and_desync() {
     // shape; graph/1 = M5-2a; clone/docdup/verdict = M5-3a; scan/1
     // = ADR-008 P3; structure/1 = M6 S2; trend/1 = M7.5b (trend/2
     // at 2.31.0: the robust estimator); erase/1 = M9 batch 3;
-    // audit/1 = M9 batch 7; tombstone/1 = 6.6.0; similar/1 = 6.7.0;
+    // audit/1 = M9 batch 7; tombstone/1 = 6.6.0 (tombstone/2 at
+    // 10.1.0, plan v2.36 step 3: five-wide rows); similar/1 = 6.7.0;
     // query/1 = 7.3.0, plan v2.31 step 1; flow/1 = 7.4.0, step 3;
     // tables/1 = 7.7.0, plan v2.32 step 1; document/1 = 7.8.0, step 3) —
     // the assert ladder
@@ -65,7 +66,7 @@ fn corelink_open_and_desync() {
         "trend/2",
         "erase/1",
         "audit/1",
-        "tombstone/1",
+        "tombstone/2",
         "similar/1",
         "query/1",
         "flow/1",

@@ -8,6 +8,8 @@ fn site(file: &str, line: usize, kind: Kind) -> Row {
         line,
         kind,
         marks: 0,
+        negs: 0,
+        source: 1,
         names: 1,
         name: String::new(),
         excerpt: String::new(),
@@ -124,4 +126,23 @@ fn the_budget_kind_column_names_the_sentence() {
     .map(|(k, existed)| budget_code(k, existed))
     .to_vec();
     assert_eq!(codes, [0, 1, 2, 3]);
+}
+
+/// The instructed rule (plan v2.36 step 3) is rule 6 with its sites,
+/// what was asked and its places, the places' strings references.
+#[test]
+fn the_instructed_rule_is_say_row_six_with_its_places() {
+    let said = [Said::TombstoneInstructed {
+        sites: 2,
+        kinds: 3,
+        shown: vec![site("n.md", 3, Kind::Prose)],
+    }];
+    let body = Strings::of(&said).body();
+    assert_eq!(
+        body["rows"]["say"],
+        serde_json::json!([[6, 2, 3, 0, 1, 0, 0]])
+    );
+    assert_eq!(body["rows"]["places"], serde_json::json!([[0, 3, 2]]));
+    assert_eq!(body["strings"]["place_file"], serde_json::json!(["n.md"]));
+    assert_eq!(said[0].code(), "tombstone_instructed");
 }

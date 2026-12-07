@@ -42,7 +42,7 @@ fn requests() -> Vec<Request> {
             ],
         },
         Request::Tombstone {
-            rows: vec![[0, 0, 1], [2, 1, 1]],
+            rows: vec![vec![0, 0, 1], vec![2, 1, 1]],
             budget: Some(3),
         },
         Request::Flow(FlowTables {

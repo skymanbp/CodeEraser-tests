@@ -10,7 +10,9 @@ use super::merge::Merged;
 use super::sample::rank;
 use super::stream::Event;
 use codeeraser::tombstone::Policy;
-use codeeraser::tombstone::instruct::{AVOID, Declared, Live, REMOVE, Reading, read, revoked};
+use codeeraser::tombstone::instruct::{
+    AVOID, Declared, Live, LiveKey, REMOVE, Reading, read, revoked,
+};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// The histogram buckets: 0, 1, 2–5, 6–20, more than 20.
@@ -31,7 +33,7 @@ pub const SPLITS: [&str; 3] = ["any", "remove", "avoid"];
 const MASKS: [u8; 3] = [REMOVE | AVOID, REMOVE, AVOID];
 
 /// No index: the replay reads as a repository without `.ce/index.db`.
-struct NoIndex;
+pub struct NoIndex;
 
 impl Declared for NoIndex {
     fn declares(&self, _: u64) -> bool {
@@ -153,10 +155,12 @@ fn prompt_counts(r: &Reading, c: &mut Counts) {
 fn revoke(text: &str, r: &Reading, live: &mut BTreeMap<u64, Key>, c: &mut Counts) {
     let mut set = Live::default();
     for (k, key) in live.iter() {
-        set.keys.insert(*k);
-        if let Some(n) = key.wide {
-            set.wide.entry(n).or_default().insert(*k);
-        }
+        let chars = key.wide;
+        let live_key = LiveKey {
+            chars,
+            ..LiveKey::default()
+        };
+        set.insert(*k, live_key);
     }
     let gone = revoked(text, &set, r);
     c.revoking_prompts += usize::from(!gone.is_empty());

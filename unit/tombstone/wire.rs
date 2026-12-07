@@ -8,6 +8,8 @@ fn row(kind: Kind, marks: usize, names: usize) -> Row {
         line: 1,
         kind,
         marks,
+        negs: 0,
+        source: u8::from(names > 0),
         names,
         name: String::new(),
         excerpt: String::new(),
@@ -15,37 +17,66 @@ fn row(kind: Kind, marks: usize, names: usize) -> Row {
     }
 }
 
+/// Rows go out five wide: the five measured integers in measurement
+/// order — the negations and the source as the row carries them.
 #[test]
-fn rows_are_the_three_integers_in_measurement_order_and_the_budget_is_knob_zero() {
+fn rows_are_five_integers_in_measurement_order_and_the_budget_is_knob_zero() {
+    let negated = Row {
+        negs: 2,
+        source: 5,
+        ..row(Kind::Prose, 0, 2)
+    };
     let f = Findings {
         rows: vec![
             row(Kind::Bracketed, 0, 1),
             row(Kind::Prose, 2, 1),
             row(Kind::Bare, 0, 3),
+            row(Kind::Prose, 1, 0),
+            negated,
         ],
         ..Default::default()
     };
     let sent = rows(&f);
-    assert_eq!(sent, [[0, 0, 1], [2, 2, 1], [1, 0, 3]]);
+    let want = [
+        [0, 0, 1, 0, 1],
+        [2, 2, 1, 0, 1],
+        [1, 0, 3, 0, 1],
+        [2, 1, 0, 0, 0],
+        [2, 0, 2, 2, 5],
+    ];
+    assert_eq!(sent, want);
     assert_eq!(
         body(&sent, Some(3)),
-        json!({"rows": [[0, 0, 1], [2, 2, 1], [1, 0, 3]], "knobs": [[0, 3]]})
+        json!({"rows": want, "knobs": [[0, 3]]})
     );
-    assert_eq!(body(&[], None), json!({"rows": [], "knobs": []}));
+    assert_eq!(body::<WireRow>(&[], None), json!({"rows": [], "knobs": []}));
+}
+
+/// A whole tombstone/2 reply, the keys of `edit` laid over it.
+fn reply(edit: Value) -> Value {
+    let mut r = json!({
+        "sites": [0, 2, 3],
+        "counts": {"label": 1, "prose": 2, "rows": 4, "instructed": 1, "avoidBare": 1},
+        "over": true, "instructed": [3], "overInstructed": false
+    });
+    for (k, v) in edit.as_object().into_iter().flatten() {
+        r[k] = v.clone();
+    }
+    r
 }
 
 #[test]
 fn consume_relays_the_verdict_and_names_every_non_judgment() {
-    let reply = json!({
-        "sites": [0, 2], "counts": {"label": 1, "prose": 1, "rows": 3}, "over": true
-    });
     assert_eq!(
-        consume(&reply, 3),
+        consume(&reply(json!({})), 4),
         Ok(Judged {
-            sites: vec![0, 2],
+            sites: vec![0, 2, 3],
             label: 1,
-            prose: 1,
+            prose: 2,
             over: true,
+            instructed: vec![3],
+            over_instructed: false,
+            avoid_bare: 1,
         })
     );
     assert_eq!(
@@ -55,10 +86,7 @@ fn consume_relays_the_verdict_and_names_every_non_judgment() {
         ),
         Err("tombstone_too_large".to_string())
     );
-    let skew = consume(
-        &json!({"sites": [5], "counts": {"label": 1, "prose": 0}, "over": false}),
-        3,
-    );
+    let skew = consume(&reply(json!({"sites": [5, 6, 7]})), 3);
     assert!(
         skew.as_ref().is_err_and(|e| e.contains("wire skew")),
         "{skew:?}"
@@ -68,39 +96,45 @@ fn consume_relays_the_verdict_and_names_every_non_judgment() {
         short.as_ref().is_err_and(|e| e.contains("counts.label")),
         "{short:?}"
     );
+    let empty = json!({"sites": [], "counts": {"label": 0, "prose": 0, "rows": 0}, "over": false});
+    assert_eq!(consume(&empty, 0), Ok(Judged::default()));
 }
 
 /// A malformed reply is never read as a healthy one (codex review
 /// 2026-09-04): the site table must ascend, the counts must add up to
-/// it, and `over` must be a boolean.
+/// it, `over` must be a boolean — and, since tombstone/2, the
+/// instructed table must ascend within the sites, its count must agree,
+/// and `overInstructed` and `avoidBare` must be there.
 #[test]
 fn consume_refuses_a_reply_that_is_not_this_core_s_shape() {
-    let counts = json!({"label": 1, "prose": 1});
+    let counts =
+        |instructed: u64| json!({"label": 1, "prose": 2, "instructed": instructed, "avoidBare": 0});
     let bad = [
+        (json!({"sites": [3, 0, 2]}), "ascend"),
+        (json!({"sites": [0, 0, 2]}), "ascend"),
         (
-            json!({"sites": [2, 0], "counts": counts, "over": false}),
-            "ascend",
-        ),
-        (
-            json!({"sites": [0, 0], "counts": counts, "over": false}),
-            "ascend",
-        ),
-        (
-            json!({"sites": [0, 2], "counts": {"label": 1, "prose": 0}, "over": false}),
+            json!({"counts": {"label": 1, "prose": 1, "instructed": 1, "avoidBare": 0}}),
             "counts disagree",
         ),
-        (json!({"sites": [0, 2], "counts": counts}), "over"),
+        (json!({"over": null}), "over"),
+        (json!({"over": "yes"}), "over"),
+        (json!({"instructed": [1]}), "instructed must ascend"),
         (
-            json!({"sites": [0, 2], "counts": counts, "over": "yes"}),
-            "over",
+            json!({"instructed": [3, 2], "counts": counts(2)}),
+            "instructed must ascend",
+        ),
+        (json!({"instructed": null}), "instructed"),
+        (json!({"counts": counts(2)}), "instructed count"),
+        (json!({"overInstructed": null}), "overInstructed"),
+        (
+            json!({"counts": {"label": 1, "prose": 2, "instructed": 1}}),
+            "avoidBare",
         ),
     ];
-    for (reply, why) in bad {
-        let got = consume(&reply, 3);
-        assert!(
-            got.as_ref().is_err_and(|e| e.contains(why)),
-            "{reply}: {got:?}"
-        );
+    for (edit, why) in bad {
+        let r = reply(edit);
+        let got = consume(&r, 4);
+        assert!(got.as_ref().is_err_and(|e| e.contains(why)), "{r}: {got:?}");
     }
 }
 

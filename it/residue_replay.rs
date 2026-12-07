@@ -55,7 +55,6 @@ use crate::residue_replay_parts::select::Select;
 use crate::residue_replay_parts::strata::{CAP, K, choose};
 use crate::residue_replay_parts::stream::Reader;
 use crate::residue_replay_parts::tally::{Detail, Tally};
-use codeeraser::tombstone::wire;
 use sha2::{Digest, Sha256};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -94,12 +93,10 @@ fn sessions(root: &Path, limit: Option<usize>) -> Vec<PathBuf> {
 #[test]
 #[ignore = "private-corpus instrument: run by hand, see the module header"]
 fn residue_replay_transcripts() {
-    let Some(root) = std::env::var_os("CE_RESIDUE_TRANSCRIPTS") else {
-        println!("residue_replay: CE_RESIDUE_TRANSCRIPTS is unset; the transcripts leg is skipped");
+    let Some(root) = transcripts("residue_replay") else {
         return;
     };
-    let mut link = codeeraser::corelink::judged::open(&crate::common::core_bin(), wire::CAP)
-        .expect("a core offering tombstone/1");
+    let mut link = crate::tombstone_replay::tombstone_link();
     let mut detail = Detail::open();
     let mut tally = Tally::default();
     let list = session_list(&root, &Select::from_env(false), &mut tally);
@@ -112,6 +109,24 @@ fn residue_replay_transcripts() {
         tally.unrun += merged.unrun();
     });
     tally.print();
+}
+
+/// The transcripts directory a leg reads, or None with the leg's
+/// named skip printed.
+pub(crate) fn transcripts(leg: &str) -> Option<std::ffi::OsString> {
+    let root = std::env::var_os("CE_RESIDUE_TRANSCRIPTS");
+    if root.is_none() {
+        println!("{leg}: CE_RESIDUE_TRANSCRIPTS is unset; the leg is skipped");
+    }
+    root
+}
+
+/// The sessions a leg with the sample leg's filters walks, and the
+/// tally that counted the skipped ones (session_list).
+pub(crate) fn listed(root: &std::ffi::OsStr) -> (Tally, Vec<(usize, PathBuf)>) {
+    let mut tally = Tally::default();
+    let list = session_list(root, &Select::from_env(true), &mut tally);
+    (tally, list)
 }
 
 /// The sessions a leg walks, fixed once: every session of the tree
@@ -186,8 +201,7 @@ fn residue_replay_sample() {
         return;
     };
     let out = sample_dir(PathBuf::from(out));
-    let mut tally = Tally::default();
-    let list = session_list(&root, &Select::from_env(true), &mut tally);
+    let (mut tally, list) = listed(&root);
     let mut pass1 = Pass1::default();
     walk_list(&list, &mut tally, |i, merged, _| pass1.session(i, merged));
     sample::print_population(&pass1, &tally);

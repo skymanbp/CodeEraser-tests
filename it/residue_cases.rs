@@ -160,7 +160,12 @@ fn sites_today(c: &Value, link: &mut codeeraser::corelink::Link) -> usize {
             lang: Lang::judged_path(Path::new(path)).expect("a judged path"),
         })
         .collect();
-    let f = tombstone::measure(&pairs, &BTreeSet::new(), &Policy::default());
+    let f = tombstone::measure(
+        &pairs,
+        &tombstone::Session::default(),
+        &tombstone::instruct::Binding::default(),
+        &Policy::default(),
+    );
     if f.rows.is_empty() {
         return 0;
     }

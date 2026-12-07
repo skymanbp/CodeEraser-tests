@@ -19,10 +19,8 @@
 //!   counts are skipped by name.
 //! Stdout carries integers with their denominators only.
 
-use crate::residue_replay::{session_list, sha256_hex, walk_list};
+use crate::residue_replay::{listed, sha256_hex, transcripts, walk_list};
 use crate::residue_replay_parts::instruct::{BUCKETS, Counts, SPLITS, session};
-use crate::residue_replay_parts::select::Select;
-use crate::residue_replay_parts::tally::Tally;
 use std::collections::BTreeSet;
 use std::path::Path;
 
@@ -51,8 +49,7 @@ fn sample_ranks() -> Option<BTreeSet<u64>> {
 #[test]
 #[ignore = "private-corpus instrument: run by hand, see the module header"]
 fn residue_replay_instruct() {
-    let Some(root) = std::env::var_os("CE_RESIDUE_TRANSCRIPTS") else {
-        println!("residue_replay_instruct: CE_RESIDUE_TRANSCRIPTS is unset; the leg is skipped");
+    let Some(root) = transcripts("residue_replay_instruct") else {
         return;
     };
     let sample = sample_ranks();
@@ -61,8 +58,7 @@ fn residue_replay_instruct() {
             "residue_replay_instruct: CE_RESIDUE_SAMPLE_EVENTS is unset; sample counts skipped"
         );
     }
-    let mut tally = Tally::default();
-    let list = session_list(&root, &Select::from_env(true), &mut tally);
+    let (mut tally, list) = listed(&root);
     let mut c = Counts::default();
     let ranks = sample.clone().unwrap_or_default();
     walk_list(&list, &mut tally, |_, merged, _| {
