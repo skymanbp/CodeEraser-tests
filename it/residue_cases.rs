@@ -24,14 +24,15 @@ use std::path::Path;
 
 const EXAM: &str = "contracts/eval/residue-cases-v1.json";
 const SCHEMA: &str = "ce.residue-cases/1";
-const TOMBSTONE_ROWS: [&str; 5] = [
+pub(crate) const TOMBSTONE_ROWS: [&str; 5] = [
     "erased-prose",
     "erased-label",
     "instructed-avoid",
     "instructed-remove",
     "mark-vocabulary",
 ];
-const CANCEL_ROWS: [&str; 5] = ["commented", "shell", "switched", "overridden", "inverse"];
+pub(crate) const CANCEL_ROWS: [&str; 5] =
+    ["commented", "shell", "switched", "overridden", "inverse"];
 /// The rows the shipped product judges (step 0). A later step that
 /// turns a row on adds it here, and its cases start reading verdicts.
 const LIVE: [&str; 2] = ["erased-prose", "erased-label"];

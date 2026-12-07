@@ -1,21 +1,13 @@
 //! One session through the shipped tombstone rule, edit by edit, with
 //! the session union kept the way the PreToolUse leg keeps it
-//! (cli/src/guard/tombstone.rs `observe` and `session_keys`): each
-//! edit is measured against the keys earlier applied edits erased; then
-//! the keys it declares again leave the union and the keys it erased
-//! (capped at `HASH_CAP`, as the feed line carries them) join it. Only
-//! whole edits feed erasures into the union — a fragment's "erased"
-//! names may be alive elsewhere in the file — while a fragment may
-//! still revive a key, since a name it writes is alive.
+//! (union.rs), every measurement with rows judged by the core.
 
 use super::stream::{Edit, Event, Mode};
 use super::tally::{Detail, Tally};
+use super::union::{Class, Union, classify};
 use codeeraser::corelink::Link;
 use codeeraser::scan::lang::Lang;
-use codeeraser::tombstone::texts::READ_CAP;
-use codeeraser::tombstone::{self, HASH_CAP, Judged, PairText, Policy, wire};
-use std::collections::BTreeSet;
-use std::path::Path;
+use codeeraser::tombstone::{Judged, wire};
 
 /// The state of one session's replay.
 pub struct Session<'a> {
@@ -23,7 +15,7 @@ pub struct Session<'a> {
     pub link: &'a mut Link,
     pub tally: &'a mut Tally,
     pub detail: &'a mut Detail,
-    union: BTreeSet<u64>,
+    union: Union,
     last_prompt: String,
 }
 
@@ -39,7 +31,7 @@ impl<'a> Session<'a> {
             link,
             tally,
             detail,
-            union: BTreeSet::new(),
+            union: Union::default(),
             last_prompt: String::new(),
         }
     }
@@ -54,6 +46,7 @@ impl<'a> Session<'a> {
                 self.tally.prompts += 1;
                 self.last_prompt = text;
             }
+            Event::Summary => self.tally.summaries += 1,
             Event::Edit(edit) => {
                 if subagent {
                     self.tally.edits_subagent += 1;
@@ -66,27 +59,19 @@ impl<'a> Session<'a> {
     }
 
     fn edit(&mut self, e: &Edit) {
-        match (e.mode, Lang::judged_path(Path::new(&e.path))) {
-            (Mode::Blind, _) => self.tally.blind += 1,
-            (Mode::Unapplied, _) => self.tally.unapplied += 1,
-            (_, None) => self.tally.unjudged += 1,
-            // the hook reads an over-cap file as absent and measures nothing
-            (_, Some(_)) if e.before.len() > READ_CAP => self.tally.oversize += 1,
-            (_, Some(lang)) => self.judge(e, lang),
+        match classify(e) {
+            Class::Blind => self.tally.blind += 1,
+            Class::Unapplied => self.tally.unapplied += 1,
+            Class::Unjudged => self.tally.unjudged += 1,
+            Class::Oversize => self.tally.oversize += 1,
+            Class::Judged(lang) => self.judge(e, lang),
         }
     }
 
     /// Measure against the union, judge over the link, record, then
     /// fold the edit into the union.
     fn judge(&mut self, e: &Edit, lang: Lang) {
-        let policy = Policy::default();
-        let pair = PairText {
-            rel: &e.path,
-            before: &e.before,
-            after: &e.after,
-            lang,
-        };
-        let f = tombstone::measure(&[pair], &self.union, &policy);
+        let f = self.union.measure(e, lang);
         let j = if f.rows.is_empty() {
             Judged::default()
         } else {
@@ -100,20 +85,6 @@ impl<'a> Session<'a> {
         mode.add(&f, &j);
         self.detail
             .sites((self.ordinal, label), &f, &j, &self.last_prompt);
-        let declared = tombstone::declared_keys(&e.after, lang, &policy);
-        let revived: Vec<u64> = self
-            .union
-            .intersection(&declared)
-            .copied()
-            .take(HASH_CAP)
-            .collect();
-        self.tally.revivals += revived.len();
-        for k in &revived {
-            self.union.remove(k);
-        }
-        if e.mode == Mode::Whole {
-            self.union
-                .extend(f.erased.iter().take(HASH_CAP).map(|n| n.key));
-        }
+        self.tally.revivals += self.union.fold(e, lang, &f);
     }
 }

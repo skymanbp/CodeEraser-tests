@@ -53,11 +53,17 @@ fn kind_name(k: Kind) -> &'static str {
 #[derive(Debug, Default)]
 pub struct Tally {
     pub sessions: usize,
+    /// Sessions skipped: a project folder `CE_RESIDUE_EXCLUDE` names;
+    /// a record modified within `CE_RESIDUE_QUIET_MINUTES`.
+    pub excluded: usize,
+    pub live: usize,
     /// Subagent records read (beside each session's top-level record).
     pub subagent_records: usize,
     /// Records that could not be opened, top-level or subagent.
     pub unreadable: usize,
     pub prompts: usize,
+    /// Continuation summaries skipped (stream.rs `Event::Summary`).
+    pub summaries: usize,
     pub edits_main: usize,
     pub edits_subagent: usize,
     pub blind: usize,
@@ -84,8 +90,13 @@ impl Tally {
             "every edit has one origin"
         );
         println!(
-            "residue replay (transcripts): sessions {}, subagent records {} (unreadable records {}), prompts {}",
-            self.sessions, self.subagent_records, self.unreadable, self.prompts
+            "residue replay (transcripts): sessions {}, excluded sessions {}, subagent records {} (unreadable records {}), prompts {} (continuation summaries skipped {})",
+            self.sessions,
+            self.excluded,
+            self.subagent_records,
+            self.unreadable,
+            self.prompts,
+            self.summaries
         );
         println!(
             "edits {} (main {}, subagent {}) — whole {}, fragment {}, blind {}, unapplied {}, unjudged {}, oversize {}; unrun {}; revivals {}",

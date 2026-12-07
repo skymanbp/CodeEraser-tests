@@ -2,10 +2,11 @@
 //! order. Records reach hundreds of MB, so the file is read a line at a
 //! time and only rows that can matter are parsed.
 //!
-//! A prompt = a `user` row, not a sidechain, not meta, whose content is
-//! a string or parts with no `tool_result` part (its text parts joined;
-//! an image beside them does not unmake it), not starting with `<`
-//! (command and hook wrappers). An edit = an assistant
+//! A prompt = a `user` row, not a sidechain, not meta, not a
+//! continuation summary (`isCompactSummary`; counted as skipped), whose
+//! content is a string or parts with no `tool_result` part (its text
+//! parts joined; an image beside them does not unmake it), not starting
+//! with `<` (command and hook wrappers). An edit = an assistant
 //! `tool_use` named Edit or Write, joined by `tool_use_id` with the
 //! first later `tool_result` part that is not an error. Its sides come
 //! from that row's `toolUseResult` when it is an object holding
@@ -39,10 +40,17 @@ pub struct Edit {
     pub path: String,
     pub before: String,
     pub after: String,
+    /// The call's tool_use id and the stem of the record it is in —
+    /// together the event's identity (the sample leg ranks by them).
+    pub id: String,
+    pub stem: String,
 }
 
 pub enum Event {
     Prompt(String),
+    /// A row that would read as a prompt but is the harness's
+    /// continuation summary: no prompt, only counted.
+    Summary,
     Edit(Edit),
 }
 
@@ -58,6 +66,7 @@ pub struct Reader {
     queue: VecDeque<Event>,
     key: String,
     buf: Vec<u8>,
+    stem: String,
 }
 
 impl Reader {
@@ -69,13 +78,20 @@ impl Reader {
             queue: VecDeque::new(),
             key: String::new(),
             buf: Vec::new(),
+            stem: path
+                .file_stem()
+                .map(|s| s.to_string_lossy().into_owned())
+                .unwrap_or_default(),
         })
     }
 
     /// The next event and its ordering key, or None at the end.
     pub fn next_event(&mut self) -> Option<(String, Event)> {
         loop {
-            if let Some(e) = self.queue.pop_front() {
+            if let Some(mut e) = self.queue.pop_front() {
+                if let Event::Edit(edit) = &mut e {
+                    edit.stem.clone_from(&self.stem);
+                }
                 return Some((self.key.clone(), e));
             }
             if !self.fill() {
@@ -132,18 +148,19 @@ fn row_events(row: &Value, pending: &mut Pending, on: &mut impl FnMut(Event)) {
     if row["type"] != "user" {
         return;
     }
-    if let Some(text) = prompt(row) {
-        on(Event::Prompt(text));
+    if let Some(e) = prompt(row) {
+        on(e);
     }
     let result = &row["toolUseResult"];
     let answered = parts.filter(|p| p["type"] == "tool_result" && p["is_error"] != true);
     for id in answered.filter_map(|p| p["tool_use_id"].as_str()) {
         if let Some((tool, input)) = pending.remove(id) {
-            let e = if result["filePath"].is_string() {
+            let mut e = if result["filePath"].is_string() {
                 edit(&tool, result)
             } else {
                 from_input(&tool, &input)
             };
+            e.id = id.to_string();
             on(Event::Edit(e));
         }
     }
@@ -160,18 +177,23 @@ fn from_input(tool: &str, input: &Value) -> Edit {
             path,
             before: str_of(input, "old_string"),
             after: str_of(input, "new_string"),
+            id: String::new(),
+            stem: String::new(),
         },
         _ => Edit {
             mode: Mode::Blind,
             path,
             before: String::new(),
             after: String::new(),
+            id: String::new(),
+            stem: String::new(),
         },
     }
 }
 
-/// A user row's prompt text, when it is one.
-fn prompt(row: &Value) -> Option<String> {
+/// A user row's prompt, when it is one; a continuation summary that
+/// would otherwise read as one is `Summary` (not a prompt).
+fn prompt(row: &Value) -> Option<Event> {
     if row["isSidechain"] == true || row["isMeta"] == true {
         return None;
     }
@@ -191,7 +213,14 @@ fn prompt(row: &Value) -> Option<String> {
         }
     };
     let t = text.trim_start();
-    (!t.is_empty() && !t.starts_with('<')).then(|| t.to_string())
+    if t.is_empty() || t.starts_with('<') {
+        return None;
+    }
+    Some(if row["isCompactSummary"] == true {
+        Event::Summary
+    } else {
+        Event::Prompt(t.to_string())
+    })
 }
 
 fn str_of(v: &Value, key: &str) -> String {
@@ -223,6 +252,8 @@ fn edit(tool: &str, r: &Value) -> Edit {
         path,
         before,
         after,
+        id: String::new(),
+        stem: String::new(),
     }
 }
 
