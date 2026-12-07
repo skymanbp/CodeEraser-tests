@@ -28,15 +28,18 @@ fn the_tier_is_declared_defaulted_or_refused_by_name() {
 #[test]
 fn the_table_enters_the_knob_fingerprint_like_any_other() {
     let parse = |toml: &str| toml::from_str::<Config>(toml).expect(toml);
-    assert_eq!(
-        parse("[tombstone]\ntier = \"observe\"\n").knobs_digest(),
-        None
-    );
+    for silent in [
+        "[tombstone]\ntier = \"observe\"\n",
+        "[tombstone]\ninstructions = true\n",
+    ] {
+        assert_eq!(parse(silent).knobs_digest(), None, "{silent}");
+    }
     let moved = [
         "[tombstone]\ntier = \"warn\"\n",
         "[tombstone]\nbudget = 0\n",
         "[tombstone]\nledger = [\"docs/plan.md\"]\n",
         "[tombstone]\nterms = [\"pork\"]\n",
+        "[tombstone]\ninstructions = false\n",
     ];
     let mut digests: Vec<u64> = moved
         .iter()
@@ -74,4 +77,12 @@ fn an_unknown_key_a_bad_glob_or_a_bad_tier_is_refused_at_load() {
     refused("[tombstone]\nledger = [\"!docs/\"]\n", "[tombstone] ledger");
     refused("[tombstone]\ntier = \"Deny\"\n", "[tombstone] tier");
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The prompt leg reads by default; `false` parses and turns it off.
+#[test]
+fn instructions_default_true_and_false_turns_the_leg_off() {
+    assert!(TombstoneCfg::default().instructions());
+    let off: Config = toml::from_str("[tombstone]\ninstructions = false\n").expect("parses");
+    assert!(!off.tombstone.instructions());
 }

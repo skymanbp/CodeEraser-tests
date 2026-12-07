@@ -118,7 +118,7 @@ fn residue_replay_transcripts() {
 /// (`CE_RESIDUE_LIMIT` of them, newest first) that `select` keeps, with
 /// its ordinal — the position in the list BEFORE the filters, so the
 /// legs agree on ordinals. The skipped ones are counted in `tally`.
-fn session_list(
+pub(crate) fn session_list(
     root: &std::ffi::OsStr,
     select: &Select,
     tally: &mut Tally,
@@ -141,7 +141,7 @@ fn session_list(
 
 /// Each listed session opened for the merge and handed to `walk` with
 /// its ordinal; opening counts subagent records and unreadable ones.
-fn walk_list(
+pub(crate) fn walk_list(
     list: &[(usize, PathBuf)],
     tally: &mut Tally,
     mut walk: impl FnMut(usize, &mut Merged, &mut Tally),
@@ -208,7 +208,7 @@ fn residue_replay_sample() {
 }
 
 /// The hex SHA-256 of a written file.
-fn sha256_hex(path: &Path) -> String {
+pub(crate) fn sha256_hex(path: &Path) -> String {
     let bytes = std::fs::read(path).expect("the sample file was written");
     Sha256::digest(&bytes)
         .iter()

@@ -156,6 +156,16 @@ pub fn stop_envelope(dir: &Path, stop_hook_active: bool) -> String {
     .to_string()
 }
 
+/// UserPromptSubmit envelope carrying `prompt` (synthetic text only):
+/// the Stop envelope's session and cwd under the prompt event.
+pub fn prompt_envelope(dir: &Path, prompt: &str) -> String {
+    let mut env: serde_json::Value =
+        serde_json::from_str(&stop_envelope(dir, false)).expect("envelope json");
+    env["hook_event_name"] = "UserPromptSubmit".into();
+    env["prompt"] = prompt.into();
+    env.to_string()
+}
+
 /// Run a `ce` hook subcommand with the envelope piped to stdin.
 /// Hooks are fail-open, so the exit must be 0; returns stdout.
 /// The daemon a hook LAZILY spawns dies here too, BEFORE any assert
@@ -216,7 +226,9 @@ fn fail_open_stdout(out: std::process::Output) -> String {
     String::from_utf8_lossy(&out.stdout).to_string()
 }
 
-fn hook_output(
+/// One hook run's whole output, stderr included (the prompt leg's
+/// privacy legs read it); no daemon started or torn down.
+pub fn hook_output(
     dir: &Path,
     args: &[&str],
     stdin: &str,
@@ -239,7 +251,7 @@ fn hook_output(
         .current_dir(dir)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(Stdio::null())
+        .stderr(Stdio::piped())
         .spawn()
         .expect("spawn hook");
     child

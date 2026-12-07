@@ -37,7 +37,8 @@ pub(crate) const CANCEL_ROWS: [&str; 5] =
 /// turns a row on adds it here, and its cases start reading verdicts.
 const LIVE: [&str; 2] = ["erased-prose", "erased-label"];
 
-fn cases() -> Vec<Value> {
+/// The exam's cases, schema checked (the instruction leg reads them too).
+pub(crate) fn cases() -> Vec<Value> {
     let path = crate::common::repo_root().join(EXAM);
     let doc: Value =
         serde_json::from_str(&std::fs::read_to_string(&path).expect(EXAM)).expect(EXAM);

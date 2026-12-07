@@ -9,9 +9,11 @@
 //! The sample leg: `sample` walks the same stream and union, `filters`
 //! and `told` (word lists in `words`) mark candidates, `strata` makes
 //! the capped deterministic choice, `sample_write` is pass 2 (the
-//! chosen sessions' records and prompts).
+//! chosen sessions' records and prompts). The instruction leg
+//! (it/residue_instruct_replay.rs): `instruct` walks and counts.
 
 pub mod filters;
+pub mod instruct;
 pub mod judge;
 pub mod merge;
 pub mod sample;

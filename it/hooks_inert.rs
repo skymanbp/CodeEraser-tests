@@ -23,17 +23,19 @@ fn traced(dir: &std::path::Path, event: &str) {
 }
 
 #[test]
-fn write_and_stop_hooks_without_the_package_leave_a_feed_line() {
+fn write_prompt_and_stop_hooks_without_the_package_leave_a_feed_line() {
     let dir = common::tmp("hooks-inert");
     let core = dir.join(NO_CORE).display().to_string();
     let env = [("CE_CORE_BIN", core.as_str())];
     let pre = common::pretooluse_envelope(&dir, "Write", "fn a() {}\n");
     let post = common::posttooluse_envelope(&dir, "b.rs", "Write", "t");
     let stop = common::stop_envelope(&dir, false);
+    let ask = common::prompt_envelope(&dir, "remove `old_flag`");
     let legs = [
         ("probe", pre, "probe"),
         ("settle", post, "settle"),
         ("audit", stop, "stop_audit"),
+        ("prompt", ask, "instruct"),
     ];
     for (cmd, envelope, event) in legs {
         let out = common::run_hook_env(&dir, &[cmd, "--hook"], &envelope, &env);

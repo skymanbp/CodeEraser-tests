@@ -73,17 +73,24 @@ fn plugin_manifests_parse_and_wire_real_subcommands() {
     // M7-P1: hooks enter through the ADR-007 starter (verified pinned
     // copy -> pinned download -> PATH ce); the literals ARE the
     // contract — a drifted wiring is a broken plugin install.
-    let known = ["health", "probe", "settle", "audit"]
+    let known = ["health", "prompt", "probe", "settle", "audit"]
         .map(|sub| format!("sh \"${{CLAUDE_PLUGIN_ROOT}}/bin/ce.sh\" {sub} --hook"));
     let events = hooks["hooks"].as_object().expect("events");
     assert_eq!(
         events.len(),
-        4,
-        "SessionStart + PreToolUse + PostToolUse + Stop"
+        5,
+        "SessionStart + UserPromptSubmit + PreToolUse + PostToolUse + Stop"
     );
     for (event, entries) in events {
         assert!(
-            ["SessionStart", "PreToolUse", "PostToolUse", "Stop"].contains(&event.as_str()),
+            [
+                "SessionStart",
+                "UserPromptSubmit",
+                "PreToolUse",
+                "PostToolUse",
+                "Stop"
+            ]
+            .contains(&event.as_str()),
             "unexpected event {event}"
         );
         for entry in entries.as_array().expect("array") {

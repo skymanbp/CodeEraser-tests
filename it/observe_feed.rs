@@ -1,4 +1,4 @@
-//! Observe-feed contract (ce.observe/0.14.0): the NDJSON feed is the
+//! Observe-feed contract (ce.observe/0.15.0): the NDJSON feed is the
 //! M4 evaluation-set raw material, so its line shape is pinned by a
 //! golden. One deterministic run of every producer — probe, budget
 //! (§4.2 step 2), zone unarmed AND armed (plan v2.6 §A / v2.7 ①), the
@@ -8,7 +8,8 @@
 //! probe line; the audit lines carry its object), stop audit (whose `similar` object, 0.10.0,
 //! is ABSENT here by design: the staged twin shares one name word and
 //! the core's role bit wants two — similar_face.rs seeds the pair that
-//! earns it), precommit, commitmsg — volatile fields
+//! earns it), precommit, commitmsg, instruct (0.15.0, the
+//! UserPromptSubmit leg) — volatile fields
 //! normalized (ts_ms,
 //! elapsed_ms, absolute file path); key sets, schema/event tags,
 //! counts, mode, and degraded flags must match byte-for-byte.
@@ -78,7 +79,9 @@ fn asked_write_settles(dir: &Path) {
 /// and gone after it: the git-hook faces run with no daemon, as before.
 /// The degraded shape has its own deterministic leg
 /// (hook_traces::an_unreachable_daemon_degrades_the_four_class_leg).
-fn stop_and_git_faces(dir: &Path) {
+/// Entry 18 (0.15.0): a prompt instructing a removal logs the
+/// `instruct` line (integers only).
+fn closing_faces(dir: &Path) {
     let daemon = common::spawn_daemon_ready(dir);
     common::run_hook_alive(
         dir,
@@ -99,6 +102,8 @@ fn stop_and_git_faces(dir: &Path) {
             .status
             .success()
     );
+    let ask = common::prompt_envelope(dir, "remove `old_flag`");
+    common::run_hook(dir, &["prompt", "--hook"], &ask);
 }
 
 #[test]
@@ -145,8 +150,8 @@ fn feed_shape_matches_golden() {
     let dead = "fn gone() -> i32 {\n    return 1;\n    let _late = 2;\n}\n";
     let flow = common::pretooluse_envelope_at(&dir, "c.rs", "Write", dead);
     common::run_hook(&dir, &["probe", "--hook"], &flow);
-    // entries 15-17: the stop audit and the two git-hook faces
-    stop_and_git_faces(&dir);
+    // entries 15-18: the stop audit, the two git-hook faces, the prompt leg
+    closing_faces(&dir);
     common::assert_matches_golden(
         &normalized_feed(&dir),
         &common::golden_path("observe-feed/feed.golden.json"),

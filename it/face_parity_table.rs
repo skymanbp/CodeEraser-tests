@@ -48,6 +48,7 @@ update check | 更新检查 | | update | tab:update, update_check | mcp:update_c
 update apply | 更新执行 | | update --yes | tab:update, update_apply | | plugin: the plugin's copy is re-pinned by `/plugin update codeeraser` | plugin: 插件副本由 `/plugin update codeeraser` 重钉
 write-time guard | 写入时守卫 | | probe --hook [guard+flow+tombstone] | | hook:PreToolUse | gui: hooks are the plugin's face; flow and tombstone judge the write inside the hook, so no report family of their own — their tiers ride every face's doctor | gui: 钩子即插件之面；flow 与 tombstone 在钩子里判这次写入，故无自己的报告家族——它们的档位随每一面的 doctor 出示
 asked-write settlement | ask 档写入的落地记录 | | settle --hook | | hook:PostToolUse | gui: hooks are the plugin's face | gui: 钩子即插件之面
+prompt instruction reading (fingerprints only) | 提示指令读取（只记指纹） | | prompt --hook | | hook:UserPromptSubmit | gui: hooks are the plugin's face | gui: 钩子即插件之面
 stop audit / git hooks | Stop 审计 / git 钩子 | | audit --hook [guard+flow+tombstone], precommit [guard+flow+tombstone], commitmsg [guard+flow+tombstone] | | hook:Stop | gui: hooks are the plugin's face; precommit and commitmsg are git's; tombstone judges the changeset inside them, its tier on every face's doctor | gui: 钩子即插件之面；precommit 与 commitmsg 挂在 git 里；tombstone 在其中判改动集，档位见每一面的 doctor
 session health line | 会话健康行 | | health --hook | | hook:SessionStart | gui: hooks are the plugin's face | gui: 钩子即插件之面
 project daemon | 项目 daemon | | daemon, ping | | | gui: started lazily by every face | gui: 每一面惰性启动
