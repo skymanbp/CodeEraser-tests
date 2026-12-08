@@ -66,10 +66,12 @@ remove foo_bar and baz_qux || - || 1 0 || foo_bar:1:i baz_qux:1:i
 去掉 foo_bar，换成 baz_qux || - || 1 0 || foo_bar:1:i
 不要写旧版的 foo_bar || - || 1 0 || foo_bar:2:i
 删掉 foo_bar 和 baz_qux || - || 1 0 || foo_bar:1:i baz_qux:1:i
-# A documented miss: the plain word after `foo` ends the list, so `bar` is not bound.
-remove the old `foo` helper and the `bar` option || - || 1 0 || foo:1:q
-# A documented over-bind: a clause break followed by an item continues the list.
-don't mention foo_bar, baz_qux is the new name || - || 1 0 || foo_bar:2:i baz_qux:2:i
+# Since the plan v2.36 step-4 follow-up a head noun after an item is part of
+# its phrase: `helper` no longer ends the list, so `bar` is bound too.
+remove the old `foo` helper and the `bar` option || - || 1 0 || foo:1:q bar:1:q
+# Since plan v2.36 step 4 the item after the break opens the next clause (`is`
+# follows it): it is no list continuation and binds nothing.
+don't mention foo_bar, baz_qux is the new name || - || 1 0 || foo_bar:2:i
 先加上 baz_qux，然后把 foo_bar 删掉 || - || 1 0 || foo_bar:1:i
 remove the helper named `foo_bar` now || - || 1 0 || foo_bar:1:q
 # Particles after the form leave the run ending with it: the part before binds.

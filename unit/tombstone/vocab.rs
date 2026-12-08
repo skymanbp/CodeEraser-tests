@@ -87,7 +87,7 @@ fn a_table_holds_a_word_exactly_and_the_floors_nest() {
         "a two-word name like dongpo_pork must fit one window"
     );
     assert!(v().min_wide_name < v().min_ascii_name);
-    assert_eq!(TOMBSTONE_REV, 2);
+    assert_eq!(TOMBSTONE_REV, 3);
 }
 
 /// The reserved words of every judged code language (v2.35 V4, revision

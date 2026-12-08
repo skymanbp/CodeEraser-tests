@@ -3,13 +3,13 @@
 //! only — the vocabulary does not move. Over the prose rows that bind a
 //! known name and carry no mark today, a row containing a candidate is a
 //! site that candidate would add: the candidates of the design booklet
-//! §4.5, then five more. And the comment-leader split: a sentence that
-//! runs over several comment lines keeps each later line's leader in
-//! its text (docdup::segments takes a comment node's lines raw, and
-//! tombstone::surfaces joins them with a space), so a two-word mark cut
-//! by a line break (`used /// to`) is no mark; a row that would carry
-//! one with the leaders inside the sentence dropped is a site that fix
-//! would add.
+//! §4.5, then five more. And the comment-leader column: a markless row
+//! that carries a mark once every leader token inside its sentence is
+//! dropped. Until the step-4 follow-up a sentence over several comment
+//! lines kept each later line's leader (`used /// to` was no mark) and
+//! the column counted the sites that fix would add; since the product
+//! reads comment lines without their leaders (scan/leader.rs) it is an
+//! agreement check that must read 0.
 
 use codeeraser::tombstone::Row;
 use codeeraser::tombstone::frames::marks;
@@ -38,7 +38,9 @@ pub const CANDIDATES: [(&str, &[&str]); 9] = [
 /// Five more, each its own one spelling.
 pub const MORE: [&str; 5] = ["retired", "superseded", "退役", "已退役", "no longer"];
 
-/// The comment leaders a sentence over several comment lines keeps.
+/// The comment leaders the column drops. A second spelling, independent
+/// of the product's `[scan]` `comment_leaders` on purpose: the column
+/// compares the two readings, so a new language's leaders go in both.
 pub const LEADERS: [&str; 7] = ["///", "//!", "//", "--", "#", "*", ";"];
 
 /// Every candidate, the §4.5 ones then the five, as (name, spellings).

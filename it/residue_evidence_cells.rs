@@ -199,12 +199,13 @@ fn the_near_cells_count_each_reach_and_place_every_site() {
     assert_eq!(scan.candidates.adds[9..], [0; 5], "the five more");
 }
 
-/// The comment-leader split, confirmed on a synthetic block: the mark
-/// `used to` runs over two `///` lines, the row's sentence keeps the
-/// second line's leader (`used /// to`) and carries no mark; with the
-/// leaders dropped it carries one — one site the fix would add.
+/// A mark split over comment lines, on a synthetic block: `used to`
+/// runs over two `///` lines and, the leaders out of the sentence since
+/// plan v2.36 step 4, the row's sentence carries it; dropping leaders in
+/// the instrument adds nothing (the leader column reads 0: the product's
+/// reading and the leader-stripped one agree).
 #[test]
-fn a_mark_split_by_a_comment_leader_is_counted_apart() {
+fn a_mark_split_over_comment_lines_is_read_as_one_mark() {
     let split = "pub fn keep() {}\n/// old_helper was used\n/// to read the rows.\n";
     let p = PairText {
         rel: "src/lib.rs",
@@ -216,10 +217,10 @@ fn a_mark_split_by_a_comment_leader_is_counted_apart() {
         .into_iter()
         .map(|s| s.text)
         .collect();
-    assert!(texts.iter().any(|t| t.contains("used /// to")), "{texts:?}");
+    assert!(texts.iter().any(|t| t.contains("used to")), "{texts:?}");
     let scan = scanned(split, false);
-    assert_eq!((scan.rows, scan.cells[0][0] + scan.cells[0][1]), (1, 1));
-    assert_eq!(scan.candidates.leader, 1, "the split mark");
+    assert_eq!((scan.rows, scan.cells[0][0] + scan.cells[0][1]), (1, 0));
+    assert_eq!(scan.candidates.leader, 0, "the product reads the mark");
     assert_eq!(
         scanned(AFTER, false).candidates.leader,
         0,

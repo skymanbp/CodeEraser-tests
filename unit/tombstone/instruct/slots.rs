@@ -24,6 +24,20 @@ fn an_avoid_frame_inside_its_clause_is_counted_not_read() {
     assert_eq!(r.entries, [("do not", false)]);
 }
 
+/// `别` glued inside a longer word (`特别`, `区别`) opens no clause: the
+/// frame is counted, not read; after a coordinating or filler word it is.
+#[test]
+fn a_negation_inside_a_longer_word_is_not_read() {
+    let reading = |text: &str| {
+        let r = read(text, &Policy::default(), &NoIndex);
+        (r.frames, r.not_initial, r.names.len())
+    };
+    assert_eq!(reading("特别用 foo_bar 这个名字"), (0, 1, 0));
+    assert_eq!(reading("区别写 foo_bar"), (0, 1, 0));
+    assert_eq!(reading("也别用 foo_bar"), (1, 0, 1));
+    assert_eq!(reading("千万别用 foo_bar"), (1, 0, 1));
+}
+
 /// Plan v2.36 step 4: a prompt of `instruct_prompt_sentences` sentences is
 /// read; one sentence more and it yields nothing but `long` — no frame,
 /// no keep sentence; fenced lines are not counted.
