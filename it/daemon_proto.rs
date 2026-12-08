@@ -45,6 +45,10 @@ fn requests() -> Vec<Request> {
             rows: vec![vec![0, 0, 1], vec![2, 1, 1]],
             budget: Some(3),
         },
+        Request::Cancel {
+            rows: vec![vec![0, 6, 2, 0, 4], vec![4, 12, 2, 1, 0]],
+            budget: None,
+        },
         Request::Flow(FlowTables {
             units: vec![vec![0, 5, 0]],
             stmts: vec![vec![0, 0, -1, 1, 0, 0], vec![0, 1, -1, 0, 0, 0]],
@@ -86,6 +90,9 @@ fn replies() -> Vec<Response> {
         Response::TombstoneReport {
             reply: json!({"sites": [0], "counts": {"label": 1, "prose": 0, "rows": 2}, "over": false}),
         },
+        Response::CancelReport {
+            reply: json!({"sites": [1], "counts": {"commented": 0, "shell": 1, "rows": 2}, "over": false}),
+        },
         Response::FlowReport {
             reply: json!({"findings": [[0, 0, 1, -1, 1]], "counts": {"units": 1, "findings": 1}}),
         },
@@ -118,6 +125,7 @@ fn req_tag(r: &Request) -> &'static str {
         Request::Relocate { .. } => "relocate",
         Request::Reindex { .. } => "reindex",
         Request::Shutdown => "shutdown",
+        Request::Cancel { .. } => "cancel",
     }
 }
 
@@ -131,8 +139,10 @@ fn resp_tag(r: &Response) -> &'static str {
         Response::FourClassReport { .. } => "four_class_report",
         // the two closers sit between the report arms on purpose: in
         // request order the arms are req_tag's own token run (the
-        // clone gate reads it as a copy)
+        // clone gate reads it as a copy); for the same reason the
+        // cancel arms stand apart from the long runs on both sides
         Response::Error { .. } => "error",
+        Response::CancelReport { .. } => "cancel_report",
         Response::TombstoneReport { .. } => "tombstone_report",
         Response::FlowReport { .. } => "flow_report",
         Response::Bye => "bye",
@@ -183,15 +193,15 @@ fn wire_shapes_are_frozen() {
     // breaks req_tag/resp_tag at COMPILE time, and these two lines
     // are where the walk ends — bump each count WITH its fixture
     // line, or the "every variant is frozen" claim silently rots
-    // (clearance review). requests() carries 13 items over 11 variants
+    // (clearance review). requests() carries 14 items over 12 variants
     // (Dedup appears twice to pin the null-optional shape, Hello twice
     // for the tokenless line).
     assert_eq!(
         requests().len(),
-        13,
-        "request battery: 11 variants + the None-Dedup and tokenless-hello shapes"
+        14,
+        "request battery: 12 variants + the None-Dedup and tokenless-hello shapes"
     );
-    assert_eq!(replies().len(), 13, "reply battery covers all 13 variants");
+    assert_eq!(replies().len(), 14, "reply battery covers all 14 variants");
     freeze(requests(), req_tag, "daemon/requests.ndjson");
     freeze(replies(), resp_tag, "daemon/replies.ndjson");
 }

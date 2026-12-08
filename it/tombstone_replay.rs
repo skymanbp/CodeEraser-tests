@@ -33,11 +33,16 @@ fn commits(root: &Path, limit: Option<usize>) -> Vec<String> {
 /// One commit's loaded pairs, or None when it has no parent (the root
 /// commit erases nothing: there is no before) or git could not pair it.
 pub(crate) fn loaded(root: &Path, sha: &str) -> Option<Vec<texts::Loaded>> {
+    loaded_counted(root, sha).map(|(loaded, _)| loaded)
+}
+
+/// `loaded` with the count of judged pairs it could not read
+/// (texts::load's unread: past the cap, or a side refused).
+pub(crate) fn loaded_counted(root: &Path, sha: &str) -> Option<(Vec<texts::Loaded>, usize)> {
     let parent = format!("{sha}^");
     crate::common::revision_exists(root, &parent).then_some(())?;
     let pairs = session::scoped_pairs(root, &[&parent, sha])?;
-    let (loaded, _) = texts::load(root, &pairs, Side::Rev(&parent), Side::Rev(sha))?;
-    Some(loaded)
+    texts::load(root, &pairs, Side::Rev(&parent), Side::Rev(sha))
 }
 
 /// One loaded pair as the measurement reads it.

@@ -15,9 +15,11 @@
 //! every edit with the session's instruction binding set and judges it.
 //! The step-4 instruments: `sample_recall`, `frame_trace` with
 //! `binding_counts` and `prompt_sizes`, `evidence_cells` with
-//! `negation_reach` and `mark_candidates`.
+//! `negation_reach` and `mark_candidates`. The step-5 instrument
+//! (it/residue_cancel_replay.rs): `cancel`, the cancel family's tally.
 
 pub mod binding_counts;
+pub mod cancel;
 pub mod evidence_cells;
 pub mod filters;
 pub mod frame_trace;

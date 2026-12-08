@@ -17,6 +17,7 @@ fn unit(leg: &mut Leg) -> Unit {
         stmt_at: vec![],
         stmt_end: vec![],
         stmt_text: vec![],
+        stmt_bytes: vec![],
         var_name,
         var_at: vec![],
     };

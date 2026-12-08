@@ -28,6 +28,7 @@ fn unit(nth: usize, stmts: usize, vars: &[(i64, i64)], dynamic: bool) -> Unit {
             stmt_at: Vec::new(),
             stmt_end: Vec::new(),
             stmt_text: Vec::new(),
+            stmt_bytes: Vec::new(),
             var_name: Vec::new(),
             var_at: Vec::new(),
         },

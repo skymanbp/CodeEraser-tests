@@ -85,18 +85,19 @@ fn prompts(s: &Value) -> Vec<String> {
     all.filter_map(|p| p.as_str().map(str::to_string)).collect()
 }
 
-#[test]
-#[ignore = "private-sample instrument: run by hand, see the module header"]
-fn residue_sample_recall() {
+/// The private sample folder `CE_RESIDUE_SAMPLE_DIR` names, its `files`
+/// checked against the SHA-256 contracts/eval/residue-sample-v1.json
+/// froze; None (the leg's skip printed) when the variable is unset.
+pub(crate) fn frozen_sample(leg: &str, files: &[&str]) -> Option<std::path::PathBuf> {
     let Some(dir) = std::env::var_os("CE_RESIDUE_SAMPLE_DIR") else {
-        println!("residue_sample_recall: CE_RESIDUE_SAMPLE_DIR is unset; the leg is skipped");
-        return;
+        println!("{leg}: CE_RESIDUE_SAMPLE_DIR is unset; the leg is skipped");
+        return None;
     };
-    let dir = Path::new(&dir);
+    let dir = std::path::PathBuf::from(dir);
     let record = crate::common::repo_root().join("contracts/eval/residue-sample-v1.json");
     let doc: Value = serde_json::from_str(&std::fs::read_to_string(record).expect("the record"))
         .expect("the record parses");
-    for f in ["events", "sessions", "truth"] {
+    for f in files {
         let got = sha256_hex(&dir.join(format!("{f}.jsonl")));
         assert_eq!(
             doc["sha256"][f].as_str(),
@@ -104,6 +105,17 @@ fn residue_sample_recall() {
             "{f} is not the frozen file"
         );
     }
+    Some(dir)
+}
+
+#[test]
+#[ignore = "private-sample instrument: run by hand, see the module header"]
+fn residue_sample_recall() {
+    let leg = "residue_sample_recall";
+    let Some(dir) = frozen_sample(leg, &["events", "sessions", "truth"]) else {
+        return;
+    };
+    let dir = dir.as_path();
     let mut out = private_list("CE_RESIDUE_SAMPLE_OUT");
     let mut link = tombstone_link();
     let rep = run(dir, &mut link, out.as_mut().map(|w| w as &mut dyn Write));

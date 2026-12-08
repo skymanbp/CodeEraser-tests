@@ -1,7 +1,7 @@
 //! Three-face parity for the hooks (plan v2.33 step 10): a hook row
 //! claims, per CLI entry, the guard classes its legs judge — the write
 //! guard (`[guard] mode`), flow (`[flow] tier`), tombstone
-//! (`[tombstone] tier`) — and the gate derives the legs from the code
+//! (`[tombstone] tier`), cancel (`[cancel] tier`) — and the gate derives the legs from the code
 //! the entry runs: a class's leg is the call that judges it, found on a
 //! code line (comments do not count) of the entry's file, and an entry
 //! that hands its work to another entry's body inherits that entry's
@@ -16,8 +16,8 @@ use std::collections::BTreeSet;
 /// `<entry> | <file> | <class>=<the call that judges it>, …`: the
 /// legs each hook entry runs itself.
 const LEGS: &str = "
-probe | cli/src/guard.rs | guard=budget::size_classes(, flow=flow::observe(, tombstone=tombstone::observe(
-audit | cli/src/audit.rs | guard=verdict::judge(, flow=flow::leg(, tombstone=tombstone::leg(
+probe | cli/src/guard.rs | guard=budget::size_classes(, flow=flow::observe(, tombstone=tombstone::observe(, cancel=cancel::observe(
+audit | cli/src/audit.rs | guard=verdict::judge(, flow=flow::leg(, tombstone=tombstone::leg(, cancel=cancel::leg(
 ";
 
 /// `<entry> | <file> | <the call into the other body> | <that entry>`:

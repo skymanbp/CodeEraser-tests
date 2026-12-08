@@ -21,7 +21,7 @@ use std::path::PathBuf;
 pub const HELLO: &str = "handshake/hello-ok.ndjson";
 
 /// The wire golden files both consumers read, in Spec.hs's order.
-pub const GOLDEN_FILES: [&str; 28] = [
+pub const GOLDEN_FILES: [&str; 29] = [
     HELLO,
     "handshake/wire-errors.ndjson",
     "fourclass/golden.ndjson",
@@ -50,6 +50,7 @@ pub const GOLDEN_FILES: [&str; 28] = [
     "bags/golden.ndjson",
     "relocate/golden.ndjson",
     "cover/golden.ndjson",
+    "cancel/golden.ndjson",
 ];
 
 fn fixture(rel: &str) -> PathBuf {

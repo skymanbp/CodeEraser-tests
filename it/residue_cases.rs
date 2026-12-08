@@ -14,8 +14,14 @@
 //!   row a later step turns on must yield no site yet — prompts and
 //!   subjects are not inputs until step 2;
 //! - cancel: shape only (no product code before steps 5–6); the leg
-//!   prints how many cases wait.
+//!   prints how many cases wait;
+//! - cancel, step 5: every `commented` and `shell` case through the
+//!   measuring side (`cancel::measure`, judged by the core's `cancel/1`
+//!   over one link) must read its verdict — no leg reads the kinds yet
+//!   (plan v2.36 step 5 ships them `off`), the definitions are examined
+//!   directly.
 
+use codeeraser::cancel;
 use codeeraser::scan::lang::Lang;
 use codeeraser::tombstone::{self, PairText, Policy, wire};
 use serde_json::Value;
@@ -195,6 +201,45 @@ fn residue_cases_tombstone_today() {
             );
         }
     }
+}
+
+/// The rows plan v2.36 step 5 defines.
+const CANCEL_STEP5: [&str; 2] = ["commented", "shell"];
+
+/// How many cancel sites one case's changeset holds, every file
+/// measured and the rows judged in one request.
+fn cancel_sites(c: &Value, link: &mut codeeraser::corelink::Link) -> usize {
+    let mut all = cancel::Measured::default();
+    for (path, _, before, after) in files(c) {
+        let lang = Lang::judged_path(Path::new(&path)).expect("a judged path");
+        all.rows.extend(cancel::measure(&before, &after, lang).rows);
+    }
+    let judged = cancel::wire::judge(link, &all, None);
+    judged
+        .unwrap_or_else(|why| panic!("{}: {why}", s(c, "id")))
+        .sites
+        .len()
+}
+
+#[test]
+fn residue_cases_cancel_step5() {
+    let cap = cancel::wire::CAP;
+    let mut link = codeeraser::corelink::judged::open(&crate::common::core_bin(), cap)
+        .expect("a core offering cancel/1");
+    let step5 = cases()
+        .into_iter()
+        .filter(|c| CANCEL_STEP5.contains(&s(c, "row")));
+    let mut wrong = Vec::new();
+    for c in step5 {
+        let (sites, want) = (cancel_sites(&c, &mut link), c["site"] == true);
+        if (sites > 0) != want {
+            wrong.push(format!(
+                "{}: {sites} site(s), the exam wants site = {want}",
+                s(&c, "id")
+            ));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
 #[test]
