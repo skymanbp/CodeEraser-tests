@@ -1,6 +1,8 @@
-//! The cancel family's one measurement (plan v2.36 step 5 part B): kinds
-//! 0 `commented` and 4 `shell` read on three corpora, judged by the
-//! core's cancel/1 at budget 0 (residue_replay_parts/cancel.rs counts).
+//! The cancel family's measurement (plan v2.36 steps 5 and 6, part B):
+//! kinds 0 `commented` and 4 `shell` (step 5), 1 `switched`, 2
+//! `overridden` and 3 `inverse` (step 6) read on three corpora, judged by
+//! the core's cancel/1 at budget 0 (residue_replay_parts/cancel.rs and
+//! cancel_six.rs count).
 //! Three legs, run by hand:
 //!
 //!   CE_TOMBSTONE_REPO=<checkout> [CE_TOMBSTONE_LIMIT=400] \
@@ -26,7 +28,7 @@
 use crate::residue_replay::walk_list;
 use crate::residue_replay_parts::cancel::{Lists, Pair, Tally, print};
 use crate::residue_replay_parts::round::{flush, private_list};
-use crate::residue_replay_parts::run::{private, public};
+use crate::residue_replay_parts::run::{Public, private, public};
 use crate::residue_replay_parts::sample_recall::rows;
 use crate::residue_replay_parts::strata::STRATA;
 use crate::residue_replay_parts::stream::{Edit, Event, Mode};
@@ -78,7 +80,14 @@ pub(crate) fn commit(
 #[test]
 #[ignore = "git-history instrument: run by hand, see the module header"]
 fn residue_cancel_public() {
-    let mut p = public("CE_CANCEL_SITES_OUT");
+    let p = public("CE_CANCEL_SITES_OUT");
+    let tip = p.shas.first().cloned().unwrap_or_default();
+    walk(p, &tip);
+}
+
+/// One history's commits through the tally, the lists the variables
+/// name written; the integers printed under `tip`.
+pub(crate) fn walk(mut p: Public, tip: &str) {
     let [mut hunks, mut rearity] =
         ["CE_CANCEL_HUNKS_OUT", "CE_CANCEL_REARITY_OUT"].map(private_list);
     let (mut link, mut t, mut walked) = (cancel_link(), Tally::default(), 0);
@@ -88,12 +97,8 @@ fn residue_cancel_public() {
     }
     p.run.finish();
     [&mut hunks, &mut rearity].into_iter().for_each(flush);
-    let head = match p.shas.first() {
-        Some(tip) => format!(
-            "commits {} at tip {}, walked {walked}",
-            p.shas.len(),
-            &tip[..10]
-        ),
+    let head = match tip.get(..10) {
+        Some(tip) => format!("commits {} at tip {tip}, walked {walked}", p.shas.len()),
         None => "no commits".to_owned(),
     };
     print(&head, &t);
@@ -183,18 +188,19 @@ fn residue_cancel_private() {
 /// labelled `other`; site events marked unsure.
 pub(crate) type Stratum = [usize; 7];
 
-/// One sampled event into its stratum's counts.
+/// One sampled event into its stratum's counts; its tally back (kinds
+/// 1-3's sites are read from it, `six_of`).
 pub(crate) fn sampled(
     e: &Value,
     truth: &Value,
     link: &mut Link,
     s: &mut Stratum,
     out: &mut Option<&mut dyn Write>,
-) {
+) -> Tally {
     s[0] += 1;
     let path = e["path"].as_str().unwrap_or_default();
     let Some(lang) = Lang::judged_path(Path::new(path)) else {
-        return;
+        return Tally::default();
     };
     let text = |k: &str| e[k].as_str().unwrap_or_default().to_owned();
     let (before, after) = (text("before"), text("after"));
@@ -211,7 +217,7 @@ pub(crate) fn sampled(
     s[at] += usize::from(t.sites[0] > 0);
     s[at + 1] += usize::from(t.sites[1] > 0);
     if t.with_site == 0 {
-        return;
+        return t;
     }
     let other = truth["labels"]
         .as_array()
@@ -219,7 +225,18 @@ pub(crate) fn sampled(
     s[5] += usize::from(other);
     s[6] += usize::from(truth["unsure"].as_bool() == Some(true));
     if let Some(o) = out.as_mut() {
-        writeln!(o, "{}", json!([e["id"], e["stratum"], e["mode"], t.sites])).expect("written");
+        let row = json!([e["id"], e["stratum"], e["mode"], t.sites, t.six.by_kind()]);
+        writeln!(o, "{row}").expect("written");
+    }
+    t
+}
+
+/// Kinds 1-3 of one sampled event: whole events with a site of each
+/// kind, then fragment events with one.
+pub(crate) fn six_of(e: &Value, t: &Tally, six: &mut [usize; 6]) {
+    let at = if e["mode"] == "whole" { 0 } else { 3 };
+    for (k, n) in t.six.by_kind().into_iter().enumerate() {
+        six[at + k] += usize::from(n > 0);
     }
 }
 
@@ -235,6 +252,7 @@ fn residue_cancel_sample() {
     );
     let mut out = private_list("CE_CANCEL_SAMPLE_OUT");
     let (mut link, mut strata) = (cancel_link(), vec![[0usize; 7]; STRATA.len()]);
+    let mut six = vec![[0usize; 6]; STRATA.len()];
     for (e, t) in events.iter().zip(&truth) {
         assert_eq!(e["id"], t["id"], "truth follows the events' order");
         let s = STRATA
@@ -242,13 +260,18 @@ fn residue_cancel_sample() {
             .position(|n| e["stratum"] == *n)
             .expect("a known stratum");
         let mut o = sink(&mut out);
-        sampled(e, t, &mut link, &mut strata[s], &mut o);
+        let tally = sampled(e, t, &mut link, &mut strata[s], &mut o);
+        six_of(e, &tally, &mut six[s]);
     }
     flush(&mut out);
-    for (name, s) in STRATA.iter().zip(&strata) {
+    for ((name, s), k) in STRATA.iter().zip(&strata).zip(&six) {
         println!(
             "{name}: events {}, whole with a site commented {} shell {}, fragment with a site commented {} shell {}; site events labelled other {}, unsure {}",
             s[0], s[1], s[2], s[3], s[4], s[5], s[6]
+        );
+        let [w1, w2, w3, f1, f2, f3] = k;
+        println!(
+            "  whole with a site switched {w1} overridden {w2} inverse {w3}, fragment with a site switched {f1} overridden {f2} inverse {f3}"
         );
     }
 }

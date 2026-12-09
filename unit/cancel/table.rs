@@ -2,8 +2,54 @@
 //! cells split by ` | `, `⏎` standing for a line break inside a cell;
 //! the last cell is the answer the case wants.
 
-use crate::cancel::{Measured, measure};
+use crate::cancel::{Measured, measure, measure_with};
+use crate::flow_report::Placed;
 use crate::scan::lang::Lang;
+
+/// One synthetic flow finding of the named kind in unit 0, over lines
+/// `lines` (1-based), naming `var`.
+pub(crate) fn finding(kind: &str, lines: (u32, u32), var: Option<&str>) -> Placed {
+    Placed {
+        unit: "f".into(),
+        nth: 0,
+        kind: crate::cancel::flowed::code(kind).expect("a flow kind"),
+        line: lines.0,
+        line_end: lines.1,
+        var: var.map(Into::into),
+        judged: true,
+    }
+}
+
+/// A Python pair measured over synthetic flow findings (the before
+/// side's, then the after side's): `kind`'s rows as
+/// `line,tokens,old,new,extra`, and the whole measurement.
+pub(crate) fn flowed(
+    before: &str,
+    after: &str,
+    found: [Vec<Placed>; 2],
+    kind: u8,
+) -> (Vec<String>, Measured) {
+    flowed_in(Lang::Python, (before, after), found, kind)
+}
+
+/// `flowed` in another language.
+pub(crate) fn flowed_in(
+    lang: Lang,
+    (before, after): (&str, &str),
+    found: [Vec<Placed>; 2],
+    kind: u8,
+) -> (Vec<String>, Measured) {
+    let mut sides = found.into_iter();
+    let mut judge = |_: &crate::flow::lower::Lowered| Ok(sides.next().unwrap_or_default());
+    let m = measure_with(before, after, lang, &mut judge);
+    let rows = m
+        .rows
+        .iter()
+        .filter(|r| r.kind == kind)
+        .map(|r| format!("{},{},{},{},{}", r.line, r.tokens, r.old, r.new, r.extra))
+        .collect();
+    (rows, m)
+}
 
 /// Every line whose answer (`answer` over the cells before the last)
 /// differs from its last cell, with the answer it got.
@@ -28,6 +74,14 @@ pub(crate) fn mismatches(table: &str, answer: impl Fn(&[String]) -> String) -> V
 pub(crate) fn holds(kind: u8, table: &str) {
     let wrong = mismatches(table, |cells| measured(kind, cells));
     assert!(wrong.is_empty(), "kind {kind}:\n{}", wrong.join("\n"));
+}
+
+/// A case's language, its source (the cell plus a final line break)
+/// and the source parsed.
+pub(crate) fn parsed(cells: &[String]) -> (Lang, String, tree_sitter::Tree) {
+    let (lang, source) = (lang(&cells[0]), cells[1].clone() + "\n");
+    let tree = crate::scan::ast::parse_lang(&source, lang).expect("parses");
+    (lang, source, tree)
 }
 
 /// A language by its table name: one that parses, or a document

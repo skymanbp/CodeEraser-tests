@@ -58,7 +58,7 @@ struct Measured {
 }
 
 /// The slice/labels contract pair of one corpus.
-fn docs_of(name: &str) -> (String, String) {
+pub(crate) fn docs_of(name: &str) -> (String, String) {
     let suffix = if name == "self" {
         String::new()
     } else {

@@ -16,10 +16,13 @@
 //! - cancel: shape only (no product code before steps 5–6); the leg
 //!   prints how many cases wait;
 //! - cancel, step 5: every `commented` and `shell` case through the
-//!   measuring side (`cancel::measure`, judged by the core's `cancel/1`
+//!   measuring side (`cancel::measure_with`, judged by the core's `cancel/1`
 //!   over one link) must read its verdict — no leg reads the kinds yet
 //!   (plan v2.36 step 5 ships them `off`), the definitions are examined
-//!   directly.
+//!   directly;
+//! - cancel, step 6: every `switched`, `overridden` and `inverse` case
+//!   the same way, each side's flow judgment asked over the same link
+//!   (`cancel::measure_with`, `cancel::flowed::over`).
 
 use codeeraser::cancel;
 use codeeraser::scan::lang::Lang;
@@ -206,13 +209,20 @@ fn residue_cases_tombstone_today() {
 /// The rows plan v2.36 step 5 defines.
 const CANCEL_STEP5: [&str; 2] = ["commented", "shell"];
 
+/// The rows plan v2.36 step 6 defines.
+const CANCEL_STEP6: [&str; 3] = ["switched", "overridden", "inverse"];
+
 /// How many cancel sites one case's changeset holds, every file
-/// measured and the rows judged in one request.
+/// measured — each side's flow judgment asked over the same link
+/// (`cancel::measure_with`, `cancel::flowed::over`) — and the rows
+/// judged in one request.
 fn cancel_sites(c: &Value, link: &mut codeeraser::corelink::Link) -> usize {
     let mut all = cancel::Measured::default();
     for (path, _, before, after) in files(c) {
         let lang = Lang::judged_path(Path::new(&path)).expect("a judged path");
-        all.rows.extend(cancel::measure(&before, &after, lang).rows);
+        let m = cancel::measure_with(&before, &after, lang, &mut cancel::flowed::over(link));
+        assert_eq!(m.flow_unread, 0, "{}: {:?}", s(c, "id"), m.flow_why);
+        all.rows.extend(m.rows);
     }
     let judged = cancel::wire::judge(link, &all, None);
     judged
@@ -221,16 +231,13 @@ fn cancel_sites(c: &Value, link: &mut codeeraser::corelink::Link) -> usize {
         .len()
 }
 
-#[test]
-fn residue_cases_cancel_step5() {
+/// Every case of these rows that does not read its verdict, named.
+fn cancel_exam(rows: &[&str]) -> Vec<String> {
     let cap = cancel::wire::CAP;
     let mut link = codeeraser::corelink::judged::open(&crate::common::core_bin(), cap)
         .expect("a core offering cancel/1");
-    let step5 = cases()
-        .into_iter()
-        .filter(|c| CANCEL_STEP5.contains(&s(c, "row")));
     let mut wrong = Vec::new();
-    for c in step5 {
+    for c in cases().into_iter().filter(|c| rows.contains(&s(c, "row"))) {
         let (sites, want) = (cancel_sites(&c, &mut link), c["site"] == true);
         if (sites > 0) != want {
             wrong.push(format!(
@@ -238,7 +245,27 @@ fn residue_cases_cancel_step5() {
                 s(&c, "id")
             ));
         }
+        // A case may name the exact count it wants (`sites`).
+        let exact = c["sites"].as_u64().map(|n| n as usize);
+        if exact.is_some_and(|n| n != sites) {
+            wrong.push(format!(
+                "{}: {sites} site(s), the exam wants {exact:?}",
+                s(&c, "id")
+            ));
+        }
     }
+    wrong
+}
+
+#[test]
+fn residue_cases_cancel_step5() {
+    let wrong = cancel_exam(&CANCEL_STEP5);
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+#[test]
+fn residue_cases_cancel_step6() {
+    let wrong = cancel_exam(&CANCEL_STEP6);
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 

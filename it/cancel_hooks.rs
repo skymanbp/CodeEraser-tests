@@ -2,7 +2,10 @@
 //! unless `[cancel] tier` is declared — no line, no sentence — and once
 //! declared, the PreToolUse leg, `ce precommit` and the Stop audit judge
 //! the same commented-out body over cancel/1 and speak at the class's
-//! tier past its budget, each naming the site.
+//! tier past its budget, each naming the site. Plan v2.36 step 6: a
+//! store a later write overrides (kind 2, way (d)) is read off the flow
+//! judgment the hook's flow leg made, in the PreToolUse leg and in the
+//! git-hook and Stop legs alike; a sum taken back (kind 3) is counted.
 
 use crate::common;
 use crate::tombstone_guard::site;
@@ -15,8 +18,13 @@ const AFTER: &str = "def f(a, b):\n    # t = a + b\n    # u = t * 2\n    return 
 
 /// A committed repo holding BEFORE at a.py under `toml`.
 fn seeded(name: &str, toml: &str) -> PathBuf {
+    seeded_with(name, toml, BEFORE)
+}
+
+/// A committed repo holding `before` at a.py under `toml`.
+fn seeded_with(name: &str, toml: &str, before: &str) -> PathBuf {
     let dir = common::tmp(name);
-    common::write_doc(&dir, &format!("--- a.py\n{BEFORE}--- ce.toml\n{toml}"));
+    common::write_doc(&dir, &format!("--- a.py\n{before}--- ce.toml\n{toml}"));
     common::init_and_commit(&dir, "seed");
     dir
 }
@@ -39,7 +47,12 @@ fn last_of(dir: &Path, event: &str) -> Option<serde_json::Value> {
 /// AFTER staged and `ce precommit` run: whether it let the commit
 /// through, what it printed, and its feed line.
 fn precommit(dir: &Path) -> (bool, String, serde_json::Value) {
-    std::fs::write(dir.join("a.py"), AFTER).expect("the edit lands");
+    precommit_with(dir, AFTER)
+}
+
+/// `after` staged at a.py and `ce precommit` run.
+fn precommit_with(dir: &Path, after: &str) -> (bool, String, serde_json::Value) {
+    std::fs::write(dir.join("a.py"), after).expect("the edit lands");
     common::git(dir, &["add", "-A"]);
     let out = common::run_ce(dir, &["precommit"]);
     let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
@@ -99,4 +112,121 @@ fn the_git_hook_faces_and_the_stop_judge_at_the_declared_tier() {
     let (ok, stdout, line) = precommit(&dir);
     assert!(ok && stdout.contains("1 cancel site(s)"), "{stdout}");
     assert_eq!(line["cancel"]["judged"]["commented"], 1, "{line}");
+}
+
+/// A kept write that a write added before its read now overrides.
+const STORED: &str = "def f(a, b):\n    t = a + b\n    return t\n";
+const OVERRIDDEN: &str = "def f(a, b):\n    t = a + b\n    t = 0\n    return t\n";
+
+/// Kind 2 way (d) reads the flow judgment the flow leg asked: the write
+/// is refused with the kind's own sentence, and the commit and the Stop
+/// read the same site off the audit's flow judgment.
+#[test]
+fn an_overridden_store_is_read_off_the_flow_legs_judgment() {
+    let dir = seeded_with("cancel-guard-overridden", &armed("deny"), STORED);
+    let env = common::pretooluse_envelope_at(&dir, "a.py", "Write", OVERRIDDEN);
+    let reason = common::expect_decision(&dir, &env, "deny");
+    assert!(
+        reason.contains("Delete the first write or definition instead of overriding it"),
+        "{reason}"
+    );
+    let line = last_of(&dir, "cancel").expect("a cancel line");
+    assert_eq!(line["judged"]["overridden"], 1, "{line}");
+    assert!(line.get("flow_unread").is_none(), "{line}");
+    let (ok, stdout, line) = precommit_with(&dir, OVERRIDDEN);
+    assert!(
+        !ok && stdout.contains("1 overridden") && stdout.contains("delete the first write"),
+        "{stdout}"
+    );
+    assert_eq!(line["cancel"]["judged"]["overridden"], 1, "{line}");
+    common::assert_stop_blocks(&dir, "overrides before anything reads them");
+}
+
+/// A term subtracted and added back among others: kind 3 at observe is
+/// recorded and counted, the commit let through.
+#[test]
+fn a_sum_taken_back_is_counted_at_observe() {
+    let before = "def f(base, pad):\n    x = base\n    return x\n";
+    let after = "def f(base, pad):\n    x = base - pad + pad\n    return x\n";
+    let dir = seeded_with("cancel-audit-inverse", &armed("observe"), before);
+    let (ok, stdout, line) = precommit_with(&dir, after);
+    assert!(ok && stdout.contains("1 inverse"), "{stdout}");
+    assert_eq!(line["cancel"]["judged"]["inverse"], 1, "{line}");
+}
+
+/// A batch holding a new file with a unit (its before side has none)
+/// beside an edited file with an overridden store: the before sides go
+/// in one request, and the new file's empty side takes nothing away from
+/// the other pair — the site is judged and no pair is unread.
+#[test]
+fn a_new_file_beside_an_overridden_store_leaves_the_store_judged() {
+    let dir = seeded_with("cancel-audit-newfile", &armed("deny"), STORED);
+    let fresh = "def g(x):\n    y = x * 2\n    return y\n";
+    std::fs::write(dir.join("b.py"), fresh).expect("the new file lands");
+    let (ok, stdout, line) = precommit_with(&dir, OVERRIDDEN);
+    let cancel = &line["cancel"];
+    assert!(!ok && stdout.contains("1 overridden"), "{stdout}");
+    assert_eq!(cancel["judged"]["overridden"], 1, "{line}");
+    assert!(cancel.get("flow_unread").is_none(), "{line}");
+    common::assert_stop_blocks(&dir, "overrides before anything reads them");
+    let stop = common::last_observe(&dir);
+    assert!(stop["cancel"].get("flow_unread").is_none(), "{stop}");
+}
+
+/// Both classes at warn, the flow class's tier declared beside the
+/// cancel table (`with_cancel` false: the flow tier alone).
+fn both_warn(with_cancel: bool) -> String {
+    let cancel = if with_cancel {
+        "\n[cancel]\ntier = \"warn\"\nbudget = 0\n"
+    } else {
+        ""
+    };
+    format!("{OBSERVE}\n[flow]\ntier = \"warn\"\n{cancel}")
+}
+
+/// An unrelated novel flow finding: a new function with a statement
+/// after its return.
+const UNRELATED: &str = "\ndef g(x):\n    return x\n    x = 2\n";
+
+/// The write's reason under `toml`, and the flow line it left.
+fn reason_and_flow(name: &str, toml: &str, after: &str) -> (String, serde_json::Value) {
+    let dir = seeded_with(name, toml, STORED);
+    let env = common::pretooluse_envelope_at(&dir, "a.py", "Write", after);
+    let reason = common::expect_decision(&dir, &env, "allow");
+    (reason, last_of(&dir, "flow").expect("a flow line"))
+}
+
+/// Plan v2.36 step 6: a store the cancel class speaks for (kind 2) is
+/// said once, by the cancel class; the flow line still records it.
+#[test]
+fn a_line_both_classes_judge_is_said_once_by_the_cancel_class() {
+    let (reason, flow) = reason_and_flow("cancel-flow-once", &both_warn(true), OVERRIDDEN);
+    assert!(
+        reason.contains("overrides before anything reads them"),
+        "{reason}"
+    );
+    assert!(!reason.contains("dead-code finding"), "{reason}");
+    assert_eq!(flow["flow"]["novel"], 1, "{flow}");
+}
+
+/// The flow sentence keeps a novel finding on another line, and says
+/// it alone; with no cancel table the flow sentence is as before.
+#[test]
+fn the_flow_sentence_keeps_what_the_cancel_class_does_not_say() {
+    let after = format!("{OVERRIDDEN}{UNRELATED}");
+    let (reason, flow) = reason_and_flow("cancel-flow-other", &both_warn(true), &after);
+    assert!(
+        reason.contains("overrides before anything reads them"),
+        "{reason}"
+    );
+    assert!(
+        reason.contains("1 new dead-code finding") && reason.contains("(first: g "),
+        "{reason}"
+    );
+    assert_eq!(flow["flow"]["novel"], 2, "{flow}");
+    let (alone, _) = reason_and_flow("cancel-flow-alone", &both_warn(false), OVERRIDDEN);
+    assert!(
+        alone.contains("1 new dead-code finding") && alone.contains("(first: f "),
+        "{alone}"
+    );
 }

@@ -10,7 +10,7 @@ fn measured() -> Measured {
         new,
         extra,
         line: 1,
-        stub: None,
+        ..Row::default()
     };
     Measured {
         rows: vec![row(0, 9, 2, 1, 4), row(4, 12, 3, 1, 4), row(4, 2, 1, 1, 2)],
@@ -32,7 +32,7 @@ fn rows_are_five_integers_and_the_budget_is_knob_zero() {
 fn reply(edit: Value) -> Value {
     let mut r = json!({
         "sites": [0, 2],
-        "counts": {"rows": 3, "commented": 1, "shell": 1},
+        "counts": {"rows": 3, "commented": 1, "switched": 0, "overridden": 0, "inverse": 0, "shell": 1},
         "over": true, "knobs": [[0, 0]], "degraded": false
     });
     for (k, v) in edit.as_object().expect("an object") {
@@ -53,7 +53,7 @@ fn replies_are_read_or_refused_by_name() {
     let refused = [
         json!({"sites": [2, 0]}),
         json!({"sites": [3]}),
-        json!({"counts": {"rows": 3, "commented": 2, "shell": 0}}),
+        json!({"counts": {"rows": 3, "commented": 2, "switched": 0, "overridden": 0, "inverse": 0, "shell": 0}}),
         json!({"counts": {"rows": 3, "shell": 1}}),
         json!({"over": "yes"}),
         json!({"degraded": true, "reason": "cancel_too_large"}),

@@ -29,8 +29,9 @@ fn an_off_class_returns_before_any_read_or_parse() {
         Some(toml::from_str::<Config>("").expect("empty")),
         Some(toml::from_str::<Config>("[cancel]\nbudget = 0\n").expect("budget")),
     ];
-    for cfg in &off {
-        assert!(observe(&dir, &env, cfg.as_ref(), Fence::None, after).is_none());
+    for cfg in off {
+        let fenced = cfg.map(|c| (c, Fence::None));
+        assert!(observe(&dir, &env, fenced.as_ref(), after, None).is_none());
     }
     // the same pair is a candidate the moment the class is read
     let m = crate::cancel::measure(before, after, crate::scan::lang::Lang::Python);

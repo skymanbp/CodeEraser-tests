@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::cancel::shell::{Units, classes};
-use crate::cancel::table::{lang, mismatches};
+use crate::cancel::table::{mismatches, parsed};
 
 /// `language | source (⏎ = a line break) | the body's classes`, one
 /// class per top-level statement (`-` = no row matched).
@@ -134,9 +134,8 @@ fn class_name(c: &Option<Class>) -> &'static str {
 /// The classes of the first unit's body statements, joined by spaces
 /// (`none` = a body of no statement).
 fn body_classes(cells: &[String]) -> String {
-    let (lang, source) = (lang(&cells[0]), cells[1].clone() + "\n");
+    let (lang, source, tree) = parsed(cells);
     let source = source.as_str();
-    let tree = crate::scan::ast::parse_lang(source, lang).expect("parses");
     let units = Units::of(&tree, source, lang).expect("a flow language");
     let view = units.units.first().expect("one unit");
     let unit = view.lowered.as_ref().expect("lowered");
@@ -184,8 +183,7 @@ r | f <- function(x) { x } | no";
 
 /// Whether the first unit's signature is fixed, `yes` or `no`.
 fn first_fixed(cells: &[String]) -> String {
-    let (lang, source) = (lang(&cells[0]), cells[1].clone() + "\n");
-    let tree = crate::scan::ast::parse_lang(&source, lang).expect("parses");
+    let (lang, source, tree) = parsed(cells);
     let scan = crate::scan::spec::spec(lang);
     let units = crate::scan::functions::extract(tree.root_node(), source.as_bytes(), scan);
     let unit = units.first().expect("one unit").node;

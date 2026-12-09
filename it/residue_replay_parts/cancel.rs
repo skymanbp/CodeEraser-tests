@@ -1,7 +1,9 @@
 //! The cancel replay's tally (it/residue_cancel_replay.rs, plan v2.36
-//! step 5 part B): one changeset at a time — a commit's pairs or one
-//! transcript edit — measured by `cancel::measure` and judged by the
-//! core's cancel/1 at budget 0, then counted. The cells hold every
+//! steps 5 and 6 part B): one changeset at a time — a commit's pairs or
+//! one transcript edit — measured by `cancel::measure_with`, each side's
+//! flow judgment asked over the same link (`cancel::flowed::over`), and
+//! judged by the core's cancel/1 at budget 0, then counted. Kinds 1-3
+//! have their own cells (`cancel_six`). The cells hold every
 //! candidate, sites or not (independent of the floors): kind 0 by its
 //! tokens, its lines and the way they matched; kind 4's hollowed bodies
 //! by their before tokens and the stub left; its parameter rows by the
@@ -10,6 +12,7 @@
 //! viewer), each `rearity` near miss's identity to a third; stdout gets
 //! the integers alone (`print`).
 
+use super::cancel_six::{Six, slot};
 use codeeraser::cancel::stub::Class;
 use codeeraser::cancel::{self, BIT_FIXED, BIT_PARAM, KIND_COMMENTED, Measured, Row, wire};
 use codeeraser::corelink::Link;
@@ -41,8 +44,12 @@ pub struct Tally {
     pub pairs: [usize; 3],
     /// pairs where a line or a unit was dropped because it did not parse
     pub unparsed: usize,
+    /// kinds 0 and 4
     pub candidates: [usize; 2],
+    /// kinds 0 and 4
     pub sites: [usize; 2],
+    /// kinds 1-3
+    pub six: Six,
     /// kind 0: tokens {1-3, 4-7, 8-15, 16+} x lines {1, 2, 3+} x way {u, l, both}
     pub commented: [[[usize; 3]; 3]; 4],
     /// kind 4 (h): before tokens {<8, 8-15, 16-39, 40+} x stub {empty, silent, raiser}
@@ -82,7 +89,8 @@ impl Tally {
             if !(cancel::commented_reads(p.lang) || cancel::shell_reads(p.lang)) {
                 continue;
             }
-            let m = cancel::measure(p.before, p.after, p.lang);
+            let mut flow = cancel::flowed::over(link);
+            let m = cancel::measure_with(p.before, p.after, p.lang, &mut flow);
             self.pairs[0] += 1;
             self.pairs[1] += m.degraded;
             self.unparsed += m.unparsed;
@@ -99,13 +107,17 @@ impl Tally {
         all.rows.iter().for_each(|r| self.cell(r));
         for &i in &judged.sites {
             let (row, pair) = (&all.rows[i], &pairs[owner[i]]);
-            self.sites[usize::from(row.kind != KIND_COMMENTED)] += 1;
+            match slot(row) {
+                Some(k) => self.six.site(row, k),
+                None => self.sites[usize::from(row.kind != KIND_COMMENTED)] += 1,
+            }
             write_site(lists, tag, pair, row);
         }
         self.with_site += usize::from(!judged.sites.is_empty());
     }
 
     fn near_of(&mut self, m: &Measured) {
+        self.six.near_of(m);
         for (slot, n) in self
             .near
             .iter_mut()
@@ -120,6 +132,9 @@ impl Tally {
 
     /// One candidate's cell.
     fn cell(&mut self, r: &Row) {
+        if let Some(k) = slot(r) {
+            return self.six.cell(r, k);
+        }
         if r.kind == KIND_COMMENTED {
             self.candidates[0] += 1;
             let lines = (r.old + r.new).clamp(1, 3) as usize - 1;
@@ -219,4 +234,5 @@ pub fn print(head: &str, t: &Tally) {
     println!("  param free {} fixed {}", t.param[0], t.param[1]);
     let [far, consts, unread, rearity] = t.near;
     println!("  near misses: far {far}, const {consts}, unread {unread}, rearity {rearity}");
+    super::cancel_six::print(&t.six);
 }
