@@ -43,20 +43,22 @@ const ALL: [Lang; 22] = {
 /// position: its fields and kinds), `mark` (a token, or `@kind`) or
 /// `skip` — one per element of a tuple; `rows` for a row or row list.
 const CATEGORIES: &str = "
-kind: branch_binders interpolated_strings prototype_kinds prototype_reads type_reads head_reads block_kinds splice_kinds wrapper_kinds empty_kinds elif_kinds return_kinds throw_kinds break_kinds continue_kinds yield_kinds fallthrough_kinds int_kinds dynamic_kinds pattern_kinds pattern_idents dotted_patterns nonlocal_kinds local_only_scopes ident_kinds shorthand_kinds member_write_bases capture_kinds ref_binding_kinds kind pair strings
-token: lasting_storage token op
-name: noreturn return_calls dynamic_names receiver_names discard_names dispatch_calls
-pos: results self_label header body cond init update target iter else then subject arms binder pattern value guard param resources item items storage alternative left right name args missing
-kind pos: else_kinds finally_kinds gotos call_forms params binder_paths pattern_binders name_positions update_kinds default_arg_fields
-kind pos pos: cond_wrappers labels
-kind token: const_true const_false
-kind name: noreturn_attrs
+kind: branch_binders interpolated_strings prototype_kinds prototype_reads type_reads head_reads block_kinds splice_kinds wrapper_kinds empty_kinds elif_kinds return_kinds throw_kinds break_kinds continue_kinds yield_kinds fallthrough_kinds int_kinds dynamic_kinds pattern_kinds pattern_idents dotted_patterns nonlocal_kinds local_only_scopes ident_kinds shorthand_kinds member_write_bases capture_kinds ref_binding_kinds kind pair strings jump_opaque macro_arg_statements expression_loops types pointers literals never empty_bare exit_reads ignored_catches
+token: lasting_storage token op jump_words
+name: noreturn return_calls dynamic_names receiver_names discard_names dispatch_calls std ignored_prefixes
+pos: results self_label header body cond init update target iter else then subject arms binder pattern value guard param resources item items storage alternative left right name args missing type
+kind pos: else_kinds finally_kinds gotos call_forms params binder_paths pattern_binders name_positions update_kinds default_arg_fields jump_sites macro_args macro_params
+kind pos pos: cond_wrappers labels jump_macros
+kind token: const_true const_false jump_repeats
+kind kind: template_reads placeholder
+kind name: noreturn_attrs taken_attributes
+kind name name: ignored_annotations
 kind mark: address_ops field_params
 kind pos token: conditional_ctx
 pos token: holds
 token skip: marker
-skip: scoping first_write_declares forward_captures upper_pattern_paths default fallthrough mode scope body_first until always_default empty_noreturn passes_break redeclare
-rows: if loops switches cases tries catches withs decls assigns macros
+skip: scoping first_write_declares forward_captures upper_pattern_paths default fallthrough mode scope body_first until always_default empty_noreturn passes_break redeclare macro_locals
+rows: if loops switches cases tries catches withs decls assigns macros scalars
 ";
 
 /// The strings FAMILY names that only C++ spells, as `what text…`.
@@ -223,7 +225,8 @@ fn plain(name: &str) -> bool {
 /// Leg 3: the judged languages less Markdown, Haskell and HTML have a
 /// table and nothing else does; TypeScript and TSX read one (equal
 /// tables: the package states each language's own); C and C++
-/// part on the noreturn names alone.
+/// part on the noreturn names, their own jump words and opaque kinds,
+/// and the C++-only rows (R2, R5, R6), which C does not hold.
 #[test]
 fn the_dispatch_answers_the_judged_code_languages() {
     for (code, lang) in ALL.into_iter().enumerate() {
@@ -236,9 +239,20 @@ fn the_dispatch_answers_the_judged_code_languages() {
     assert_eq!(ts, spec(Lang::Tsx).unwrap(), "one TypeScript table");
     let (c, cpp) = (spec(Lang::C).unwrap(), spec(Lang::Cpp).unwrap());
     assert_ne!(c.noreturn, cpp.noreturn);
+    let blank = FlowSpec::default();
+    let cpp_only = (&c.template_reads, &c.expression_loops, &c.scalars);
+    let none = (
+        &blank.template_reads,
+        &blank.expression_loops,
+        &blank.scalars,
+    );
+    assert_eq!(cpp_only, none, "a C++-only row in the C table");
     let mut same = cpp.clone();
     same.noreturn.clone_from(&c.noreturn);
-    assert_eq!(&same, c, "C and C++ part on the noreturn names alone");
+    same.jump_words.clone_from(&c.jump_words);
+    same.jump_opaque.clone_from(&c.jump_opaque);
+    (same.template_reads, same.expression_loops, same.scalars) = Default::default();
+    assert_eq!(&same, c, "C and C++ part on the rows named here alone");
 }
 
 /// Leg 4: every table holds a container, an exit and a name kind, and

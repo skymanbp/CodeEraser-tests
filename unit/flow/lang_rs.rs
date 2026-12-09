@@ -65,28 +65,29 @@ fn f(xs: &[Option<i32>]) -> i32 {
 ----
 s 0 -1 1 0 0
 s 1 -1 3 0 0
-s 2 1 0 0 0
-s 3 2 4 1 0
-s 4 3 5 0 0
-s 5 4 1 0 0
-s 6 3 5 0 0
-s 7 6 11 0 1
-s 8 3 5 0 0
-s 9 8 9 0 0
-s 10 -1 1 0 0
+s 2 1 1 0 0
+s 3 1 0 0 0
+s 4 3 4 1 0
+s 5 4 5 0 0
+s 6 5 1 0 0
+s 7 4 5 0 0
+s 8 7 11 0 1
+s 9 4 5 0 0
+s 10 9 9 0 0
+s 11 -1 1 0 0
 v 0 -1 1 xs
 v 1 0 0 n
-v 2 1 0 x
-v 3 4 0 v
+v 2 2 0 x
+v 3 5 0 v
 x 0 1 1
 x 1 0 0
-x 1 2 1
-x 3 2 0
-x 4 3 1
-x 4 3 0
+x 2 2 1
+x 4 2 0
+x 5 3 1
 x 5 3 0
-x 5 1 2
-x 10 1 0
+x 6 3 0
+x 6 1 2
+x 11 1 0
 ====
 rs @@ if-let @@ rule 8: an `if let` binding lives in its branch, the else reads the outer name; a shadowing let is a new variable
 fn f(path: Option<String>) -> usize {

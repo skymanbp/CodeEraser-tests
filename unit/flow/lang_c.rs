@@ -187,7 +187,7 @@ x 3 1 0
 x 4 3 0
 x 4 1 0
 ====
-c @@ blocks @@ rules 1, 8: a nested block shadows, an empty statement is a statement
+c @@ blocks @@ rules 1, 8: a nested block shadows, a lone `;` is no statement (R11): the loop body is an empty block
 int f(int n) {
     int v = 1;
     {
@@ -204,7 +204,7 @@ s 1 -1 0 0 0
 s 2 1 1 0 0
 s 3 1 1 0 0
 s 4 -1 3 0 0
-s 5 4 1 0 0
+s 5 4 0 16 0
 s 6 -1 9 0 0
 v 0 -1 1 n
 v 1 0 0 v

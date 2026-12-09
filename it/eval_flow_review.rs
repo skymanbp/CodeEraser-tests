@@ -72,7 +72,7 @@ fn assembled(exam: &FlowExam, sample: &Value, set: &Set) -> Result<Value, Vec<St
 /// Two renderings are byte-identical; the plan cuts every sampled row
 /// into exactly one batch of one corpus, numbered 1.., at most
 /// BATCH_MAX each; a batch never shows a rank; the language readings
-/// are in a batch exactly from the second generation on.
+/// are in a batch exactly as the exam's readings column says.
 #[test]
 fn flow_batches_render_purely() {
     for exam in EXAMS.iter() {
@@ -100,8 +100,8 @@ fn flow_batches_render_purely() {
 
 /// Batch i of an exam's plan, as rendered: numbered i + 1, at most
 /// BATCH_MAX rows of its one corpus, no rank shown, its answer file
-/// named, the language readings in it exactly from the second
-/// generation on.
+/// named, READINGS_TEXT in it exactly when the exam has readings and
+/// READINGS_3_TEXT exactly at readings 3.
 fn batch_holds(exam: &FlowExam, i: usize, b: &batches::Batch, text: &str) {
     let at = format!("{}: batch {}", exam.lang, b.n);
     assert!(b.n == i as u64 + 1 && b.rows.len() <= BATCH_MAX, "{at}");
@@ -112,8 +112,29 @@ fn batch_holds(exam: &FlowExam, i: usize, b: &batches::Batch, text: &str) {
     }
     let answers = answer_file(AT.1, exam.lang, b.n);
     assert!(text.contains(&answers), "{at}: answer file");
-    let read = text.contains(batches::READINGS_TEXT);
-    assert_eq!(read, exam.generation >= 2, "{at}: readings");
+    let read = [batches::READINGS_TEXT, batches::READINGS_3_TEXT].map(|t| text.contains(t));
+    let want = [exam.readings.is_some(), exam.readings == Some(3)];
+    assert_eq!(read, want, "{at}: readings");
+}
+
+/// An exam that keeps readings 2 (typescript, r) renders its readings
+/// section as READINGS_TEXT alone, byte for byte as its judges read it:
+/// the text between the section's heading and the answer format is
+/// READINGS_TEXT and a blank line.
+#[test]
+fn readings_two_renders_as_its_judges_read_it() {
+    let kept: Vec<&FlowExam> = EXAMS.iter().filter(|e| e.readings == Some(2)).collect();
+    assert_eq!(
+        kept.iter().map(|e| e.lang).collect::<Vec<_>>(),
+        ["typescript", "r"]
+    );
+    for exam in kept {
+        let files = render(exam, &exam.sample(), AT.0, AT.1);
+        let (_, text) = files.first().expect("a batch");
+        let from = text.find("## Language readings").expect("the section");
+        let to = text.find("## Answer format").expect("the answer format");
+        assert_eq!(&text[from..to], format!("{}\n", batches::READINGS_TEXT));
+    }
 }
 
 /// A complete synthetic answer set assembles for every exam and the

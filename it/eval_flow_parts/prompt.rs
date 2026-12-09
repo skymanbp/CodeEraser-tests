@@ -1,14 +1,13 @@
 //! The flow exams' audit prompt (booklet §5.5 「盲判」), one text per
-//! batch, and the language readings a second-generation question means
-//! by (§13 item 28) — the texts batches.rs renders; split from it so
-//! the renderer reads as code and the prompt as the one text a judge
-//! reads.
+//! batch, and the language readings a question means by (§13 item 28)
+//! — the texts batches.rs renders; split from it so the renderer reads
+//! as code and the prompt as the one text a judge reads.
 
 use super::FlowExam;
 
-/// The language readings a second-generation question means by (booklet
-/// §13 item 28): what the lowering reads from commit E on, written out
-/// so a judge and the product read the source the same way.
+/// The language readings of readings 2 and 3 (booklet §13 item 28):
+/// what the lowering reads from v2.31 commit E on, written out so a
+/// judge and the product read the source the same way.
 pub const READINGS_TEXT: &str = r##"## Language readings
 
 From the exam's second generation on, these readings are part of what
@@ -46,17 +45,55 @@ R
   in: dispatch passes the whole argument list on.
 "##;
 
-/// The readings an exam's batches are rendered under: 2 (READINGS_TEXT)
-/// from the second generation on; the first generation's prompt had no
-/// such section and its manifest no `readings` key, read as 1.
+/// The readings readings 3 adds after READINGS_TEXT (the flow-macro lane
+/// of v2.36, rulings R10, R2, R6 and R9d): what the lowering reads from
+/// that lane on.
+pub const READINGS_3_TEXT: &str = r##"
+Loops (every language)
+- A loop that binds a variable per element (`for x in xs`, C++'s
+  `for (T x : xs)`, Java's `for (T x : xs)`, Rust's `for pat in
+  iter`) writes that variable at the start of each iteration, not
+  once before the loop. When there is nothing to iterate, the loop
+  never writes it.
+
+C++ (further)
+- A name used as a template argument - in an expression (`f<N>()`,
+  `std::array<char, N>{}`) or in the type of a declaration
+  (`basic_memory_buffer<Char, SIZE> buf;`) - is read there.
+- A pack expansion (`pattern...`) evaluates its pattern once per
+  element of the pack: a write inside the pattern can be read by
+  the pattern's next repetition, as in a loop body.
+
+Java
+- In a record's compact canonical constructor (`record R(int a) {
+  R { ... } }`) every component is read where the body ends
+  normally: the fields are assigned from the components there.
+"##;
+
+/// The readings an exam's batches are rendered under, the exam table's
+/// column: 2 (READINGS_TEXT) or 3 (READINGS_TEXT, then
+/// READINGS_3_TEXT); None where the prompt has no such section and the
+/// manifest no `readings` key, read as 1.
 pub fn readings(exam: &FlowExam) -> Option<u32> {
-    (exam.generation >= 2).then_some(2)
+    exam.readings
+}
+
+/// The `{READINGS}` section of an exam's batches: its readings and a
+/// blank line, nothing without readings — a batch of an exam that keeps
+/// readings 2 renders byte for byte as its judges read it.
+pub fn readings_section(exam: &FlowExam) -> String {
+    match readings(exam) {
+        None => String::new(),
+        Some(2) => format!("{READINGS_TEXT}\n"),
+        Some(3) => format!("{READINGS_TEXT}{READINGS_3_TEXT}\n"),
+        Some(n) => panic!("{}: readings {n} has no text", exam.lang),
+    }
 }
 
 /// The audit prompt, verbatim; the six `{…}` placeholders are filled
-/// per batch (`{READINGS}` with READINGS_TEXT and a blank line from the
-/// second generation on, with nothing at the first, whose batches are
-/// re-rendered byte for byte as their judges read them).
+/// per batch (`{READINGS}` with readings_section, nothing for an exam
+/// without readings, whose batches are re-rendered byte for byte as
+/// their judges read them).
 pub const PROMPT: &str = r##"# Blind audit — flow questions (batch {BATCH_ID}, language {LANG})
 
 You are an independent reader of source code. You answer questions about

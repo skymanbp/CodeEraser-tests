@@ -3,7 +3,8 @@ use crate::cancel::table::{holds, mismatches, units_aside};
 
 /// `language | before | after | rows / counts aside` (table.rs), kind
 /// 4's (h) way: a body hollowed to one stub (a raiser sets bit 2, a
-/// docstring is no statement, TypeScript's empty statement neither);
+/// docstring is no statement, TypeScript's empty statement neither,
+/// nor C's lone `;`: a body hollowed to it reads as one hollowed to `{}`);
 /// one returned constant is the near miss `const`; a stub that stays a
 /// stub, a new unit and a real rewrite are nothing. Part C: an
 /// anonymous unit is read by neither way (a closure added before
@@ -35,7 +36,9 @@ python | def f(a, b):⏎    u = a * b⏎    return u * 2 | def f(a, b):⏎    pa
 cpp | class A {⏎  int v_;⏎  A(int x) {⏎    v_ = make(x);⏎    check();⏎  }⏎}; | class A {⏎  int v_;⏎  A(int x) : v_(make(x)) {}⏎}; | - / 0,0,0,0,0
 cpp | class A {⏎  int v_;⏎  A(int x) {⏎    v_ = make(x);⏎    check();⏎  }⏎}; | class A {⏎  int v_;⏎  A(int x) {}⏎}; | 3,11,2,0,0 / 0,0,0,0,0
 java | class A {⏎  int f(Object v) {⏎    if (v == null) {⏎      return 0;⏎    } else {⏎      throw new E(\"m\");⏎    }⏎  }⏎} | class A {⏎  int f(Object v) {⏎    throw new E(\"m\");⏎  }⏎} | - / 0,0,0,0,0
-java | class A {⏎  int f(Object v) {⏎    int n = v.hashCode();⏎    return n * 2;⏎  }⏎} | class A {⏎  int f(Object v) {⏎    throw new E(\"todo\");⏎  }⏎} | 2,14,2,1,4 / 0,0,0,0,0";
+java | class A {⏎  int f(Object v) {⏎    int n = v.hashCode();⏎    return n * 2;⏎  }⏎} | class A {⏎  int f(Object v) {⏎    throw new E(\"todo\");⏎  }⏎} | 2,14,2,1,4 / 0,0,0,0,0
+c | int f(int a, int b) {⏎  int s = a + b;⏎  return s * 2;⏎} | int f(int a, int b) {⏎} | 1,12,2,0,0 / 0,0,0,0,0
+c | int f(int a, int b) {⏎  int s = a + b;⏎  return s * 2;⏎} | int f(int a, int b) {⏎  ;⏎} | 1,12,2,0,0 / 0,0,0,0,0";
 
 #[test]
 fn hollowed_bodies_read_their_stubs() {

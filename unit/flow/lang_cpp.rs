@@ -5,7 +5,7 @@
 use crate::flow::lower::shape::run_table;
 
 const TABLE: &str = r#"
-cpp @@ try-lambda @@ rules 2, 8, 10: try · catch, throw; a lambda captures the host names it mentions; a reference binds both sides address-taken, a range-for reference too
+cpp @@ try-lambda @@ rules 2, 8, 10: try · catch, throw; a lambda captures the host names it mentions; a reference binds both sides address-taken, a range-for reference too; `auto` from a lambda shows no scalar type (R5): address-taken
 int f(std::vector<int>& v) {
     int total = 0;
     int& ref = total;
@@ -27,37 +27,38 @@ s 0 -1 1 0 0
 s 1 -1 1 0 0
 s 2 -1 1 0 0
 s 3 -1 3 0 0
-s 4 3 0 0 0
-s 5 4 1 0 0
-s 6 -1 6 0 0
-s 7 6 0 0 0
-s 8 7 1 0 0
-s 9 7 10 0 0
-s 10 6 7 0 0
-s 11 10 0 0 0
-s 12 11 1 0 0
-s 13 -1 1 0 0
-s 14 -1 9 0 0
+s 4 3 1 0 0
+s 5 3 0 0 0
+s 6 5 1 0 0
+s 7 -1 6 0 0
+s 8 7 0 0 0
+s 9 8 1 0 0
+s 10 8 10 0 0
+s 11 7 7 0 0
+s 12 11 0 0 0
+s 13 12 1 0 0
+s 14 -1 1 0 0
+s 15 -1 9 0 0
 v 0 -1 9 v
 v 1 0 10 total
 v 2 1 8 ref
-v 3 2 0 add
-v 4 3 8 e
-v 5 10 8 err
+v 3 2 8 add
+v 4 4 8 e
+v 5 11 8 err
 x 0 1 1
 x 1 1 0
 x 1 2 1
 x 2 3 1
 x 3 0 0
-x 3 4 1
-x 5 4 1
-x 8 3 0
-x 10 5 1
-x 12 5 0
-x 13 2 1
-x 14 1 0
+x 4 4 1
+x 6 4 1
+x 9 3 0
+x 11 5 1
+x 13 5 0
+x 14 2 1
+x 15 1 0
 ====
-cpp @@ if-init @@ rules 8, 9: an if's init runs in its head; a structured binding binds each name; `or` guards a write; std::exit never returns
+cpp @@ if-init @@ rules 8, 9: an if's init runs in its head; a structured binding binds each name; `or` guards a write; std::exit never returns; `auto` from a call and a structured binding show no scalar type (R5): address-taken, the `bool` judged
 int f(std::map<int, int>& m) {
     if (auto it = m.find(1); it != m.end()) {
         auto [k, val] = *it;
@@ -79,9 +80,9 @@ s 6 -1 2 0 0
 s 7 6 15 0 0
 s 8 -1 9 0 0
 v 0 -1 9 m
-v 1 0 0 it
-v 2 2 0 k
-v 3 2 0 val
+v 1 0 8 it
+v 2 2 8 k
+v 3 2 8 val
 v 4 4 0 ok
 x 0 0 0
 x 0 1 1

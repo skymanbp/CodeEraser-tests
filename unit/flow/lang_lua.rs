@@ -53,37 +53,39 @@ end
 ----
 s 0 -1 1 0 0
 s 1 -1 3 0 0
-s 2 1 0 0 0
-s 3 2 2 0 0
-s 4 3 0 0 0
-s 5 4 13 0 7
-s 6 2 1 0 0
-s 7 2 14 0 0
-s 8 -1 3 0 0
-s 9 8 0 0 0
+s 2 1 1 0 0
+s 3 1 0 0 0
+s 4 3 2 0 0
+s 5 4 0 0 0
+s 6 5 13 0 8
+s 7 3 1 0 0
+s 8 3 14 0 0
+s 9 -1 3 0 0
 s 10 9 1 0 0
-s 11 -1 9 0 0
+s 11 9 0 0 0
+s 12 11 1 0 0
+s 13 -1 9 0 0
 v 0 -1 1 t
 v 1 0 0 s
-v 2 1 0 i
-v 3 8 0 k
-v 4 8 0 v
+v 2 2 0 i
+v 3 10 0 k
+v 4 10 0 v
 x 0 1 1
 x 1 0 0
-x 1 2 1
-x 3 0 0
-x 3 2 0
-x 6 1 0
-x 6 0 0
-x 6 2 0
-x 6 1 1
-x 8 0 0
-x 8 3 1
-x 8 4 1
-x 10 1 0
-x 10 4 0
-x 10 1 1
-x 11 1 0
+x 2 2 1
+x 4 0 0
+x 4 2 0
+x 7 1 0
+x 7 0 0
+x 7 2 0
+x 7 1 1
+x 9 0 0
+x 10 3 1
+x 10 4 1
+x 12 1 0
+x 12 4 0
+x 12 1 1
+x 13 1 0
 ====
 lua @@ repeat @@ rule 5: `until` reads the body's locals; `while true` and `until false` are infinite
 local function f(n)

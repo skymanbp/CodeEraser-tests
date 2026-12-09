@@ -49,7 +49,7 @@ x 10 1 2
 x 13 1 0
 x 14 1 0
 ====
-java @@ try-resources @@ rules 2, 3, 8: a resource is declared and read in the try's head; catch and finally; System.exit never returns; throw
+java @@ try-resources @@ rules 2, 3, 8: a resource is declared and read in the try's head; catch and finally; System.exit never returns; throw; the catch parameter is ignored (R9a)
 void f(String path) throws IOException {
     try (Reader in = open(path)) {
         use(in);
@@ -73,7 +73,7 @@ s 8 7 1 0 0
 s 9 -1 10 0 0
 v 0 -1 1 path
 v 1 0 0 in
-v 2 3 0 e
+v 2 3 4 e
 x 0 0 0
 x 0 1 1
 x 2 1 0
@@ -114,42 +114,43 @@ int f(int[][] grid) {
 s 0 -1 1 0 0
 s 1 -1 14 0 0
 s 2 1 3 0 0
-s 3 2 0 0 0
-s 4 3 1 0 0
-s 5 3 3 0 0
-s 6 5 0 0 0
-s 7 6 2 0 0
-s 8 7 12 0 2
-s 9 6 2 0 0
-s 10 9 11 0 2
-s 11 6 1 0 0
-s 12 5 14 0 0
-s 13 12 1 0 0
-s 14 12 1 0 0
-s 15 -1 9 0 0
+s 3 2 1 0 0
+s 4 2 0 0 0
+s 5 4 1 0 0
+s 6 4 3 0 0
+s 7 6 0 0 0
+s 8 7 2 0 0
+s 9 8 12 0 2
+s 10 7 2 0 0
+s 11 10 11 0 2
+s 12 7 1 0 0
+s 13 6 14 0 0
+s 14 13 1 0 0
+s 15 13 1 0 0
+s 16 -1 9 0 0
 v 0 -1 1 grid
 v 1 0 0 n
-v 2 2 0 row
-v 3 4 0 i
-v 4 4 0 j
+v 2 3 0 row
+v 3 5 0 i
+v 4 5 0 j
 x 0 1 1
 x 2 0 0
-x 2 2 1
-x 4 3 1
-x 4 4 1
-x 5 3 0
-x 5 2 0
-x 7 2 0
-x 7 3 0
-x 9 2 0
-x 9 3 0
-x 11 2 0
-x 11 3 0
-x 11 4 0
-x 11 1 2
-x 13 3 2
-x 14 4 2
-x 15 1 0
+x 3 2 1
+x 5 3 1
+x 5 4 1
+x 6 3 0
+x 6 2 0
+x 8 2 0
+x 8 3 0
+x 10 2 0
+x 10 3 0
+x 12 2 0
+x 12 3 0
+x 12 4 0
+x 12 1 2
+x 14 3 2
+x 15 4 2
+x 16 1 0
 ====
 java @@ captures @@ rules 9, 10: a lambda and an anonymous class capture the host names they mention; a field write through `this` writes no local
 void f(List<Integer> xs) {

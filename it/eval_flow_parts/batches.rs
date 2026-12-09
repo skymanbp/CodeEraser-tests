@@ -11,8 +11,8 @@
 //!   CE_FLOW_LANG=python CE_FLOW_BATCH_DIR=<dir> [CE_FLOW_CLONE_ROOT=<corpora>] cargo test --test it -- --ignored eval_flow_parts::batches::flow_batches --nocapture
 
 use super::draw::text;
-pub use super::prompt::READINGS_TEXT;
-use super::prompt::{PROMPT, readings};
+use super::prompt::{PROMPT, readings, readings_section};
+pub use super::prompt::{READINGS_3_TEXT, READINGS_TEXT};
 use super::{FlowExam, exam};
 use crate::eval_lang_parts::generate::env;
 use crate::eval_support::pinned_at;
@@ -121,10 +121,7 @@ pub fn render(exam: &FlowExam, sample: &Value, base: &str, dir: &str) -> Vec<(St
     let lang = exam.lang;
     let mut files = Vec::new();
     let mut manifest = Vec::new();
-    let readings_section = match readings(exam) {
-        Some(_) => format!("{READINGS_TEXT}\n"),
-        None => String::new(),
-    };
+    let readings_section = readings_section(exam);
     for b in plan(exam, sample) {
         let questions: Vec<String> = b.rows.iter().map(|r| question(r)).collect();
         let ids: Vec<&str> = b.rows.iter().map(|r| text(r, "audit")).collect();

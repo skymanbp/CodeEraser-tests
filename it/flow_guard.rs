@@ -139,6 +139,33 @@ fn a_moved_finding_and_an_unused_parameter_are_not_novel() {
     );
 }
 
+/// The shape 1.10.3 called unreachable (the flow-macro lane, F1 / F2):
+/// every arm of a switch returns, but a macro of the file breaks out of
+/// one, so the statement after the switch runs. The unit invoking the
+/// jump macro is dynamic: at deny the write passes and nothing is new.
+const JUMP_MACRO: Side = Side {
+    lang: Lang::C,
+    file: "g.c",
+    before: "#define CHECKV(r) { if ((r) == -1) break; }\nint collect(int op, int res) {\n    \
+             switch (op) {\n    case 1:\n        return res;\n    default:\n        return 0;\n    }\n}\n",
+    unreachable: "#define CHECKV(r) { if ((r) == -1) break; }\nint collect(int op, int res) {\n    \
+                  switch (op) {\n    case 1:\n        CHECKV(res);\n        return res;\n    \
+                  default:\n        return 0;\n    }\n    return -1;\n}\n",
+};
+
+#[test]
+fn a_unit_invoking_a_jump_macro_of_its_file_is_never_refused() {
+    let dir = seed("flow-guard-jump-macro", Some("deny"), &JUMP_MACRO);
+    assert!(
+        lang_judged(JUMP_MACRO.lang),
+        "C is judged: the leg can speak"
+    );
+    let (out, line) = written(&dir, JUMP_MACRO.file, JUMP_MACRO.unreachable);
+    assert!(out.trim().is_empty(), "the write passes: {out}");
+    let novel = line.map_or(0.into(), |l| l["flow"]["novel"].clone());
+    assert_eq!(novel, 0, "nothing new");
+}
+
 /// A clean write leaves no flow line at all.
 #[test]
 fn a_write_without_findings_leaves_no_line() {

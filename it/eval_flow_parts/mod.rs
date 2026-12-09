@@ -42,6 +42,8 @@ pub struct FlowExam {
     pub exts: Vec<&'static str>,
     pub stage: Stage,
     pub generation: u32,
+    /// The language readings its batches are rendered under (exams.rs).
+    pub readings: Option<u32>,
     pub ladder: &'static [&'static str],
     pub ladder_first: &'static str,
 }

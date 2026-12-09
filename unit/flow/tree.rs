@@ -97,21 +97,23 @@ local function f(t)
 end
 ----
 s 0 -1 3 0 0
-s 1 0 0 0 0
-s 2 1 2 0 0
-s 3 2 0 0 0
-s 4 3 13 0 5
-s 5 1 14 0 0
-s 6 -1 3 0 0
-s 7 6 0 0 0
-s 8 7 13 0 9
-s 9 7 14 0 0
+s 1 0 1 0 0
+s 2 0 0 0 0
+s 3 2 2 0 0
+s 4 3 0 0 0
+s 5 4 13 0 6
+s 6 2 14 0 0
+s 7 -1 3 0 0
+s 8 7 1 0 0
+s 9 7 0 0 0
+s 10 9 13 0 11
+s 11 9 14 0 0
 v 0 -1 1 t
-v 1 0 0 i
-v 2 6 0 j
-x 0 1 1
-x 2 0 0
-x 6 2 1
+v 1 1 0 i
+v 2 8 0 j
+x 1 1 1
+x 3 0 0
+x 8 2 1
 ====
 c @@ branch @@ rules 2, 4: a branch lowering to several nodes (init · loop) is one synthetic block; a lone statement is the branch itself
 int f(int x) {

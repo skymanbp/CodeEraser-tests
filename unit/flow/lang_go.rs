@@ -33,15 +33,16 @@ s 7 3 1 0 0
 s 8 2 14 0 0
 s 9 8 1 0 0
 s 10 -1 3 0 0
-s 11 10 0 0 0
-s 12 11 1 0 0
-s 13 -1 3 2 0
-s 14 13 0 0 0
-s 15 14 15 0 0
+s 11 10 1 0 0
+s 12 10 0 0 0
+s 13 12 1 0 0
+s 14 -1 3 2 0
+s 15 14 0 0 0
+s 16 15 15 0 0
 v 0 -1 1 xs
 v 1 0 0 s
 v 2 1 0 i
-v 3 10 0 x
+v 3 11 0 x
 x 0 1 1
 x 1 2 1
 x 2 2 0
@@ -53,9 +54,9 @@ x 7 2 0
 x 7 1 2
 x 9 2 2
 x 10 0 0
-x 10 3 1
-x 12 3 0
-x 12 1 2
+x 11 3 1
+x 13 3 0
+x 13 1 2
 ====
 go @@ switch @@ rules 6, 8 and ruling 6: a trailing fallthrough sets its case's flag; the init is scoped to the switch; a type switch binds; a bare return reads the named results
 func f(k int, v any) (n int) {
@@ -239,33 +240,35 @@ s 0 -1 1 0 0
 s 1 -1 1 0 0
 s 2 -1 14 0 0
 s 3 2 3 0 0
-s 4 3 0 0 0
-s 5 4 3 0 0
-s 6 5 0 0 0
-s 7 6 2 0 0
-s 8 7 0 0 0
-s 9 8 11 0 3
-s 10 6 1 0 0
-s 11 6 1 0 0
-s 12 -1 9 0 0
+s 4 3 1 0 0
+s 5 3 0 0 0
+s 6 5 3 0 0
+s 7 6 1 0 0
+s 8 6 0 0 0
+s 9 8 2 0 0
+s 10 9 0 0 0
+s 11 10 11 0 3
+s 12 8 1 0 0
+s 13 8 1 0 0
+s 14 -1 9 0 0
 v 0 -1 1 grid
 v 1 0 0 total
 v 2 0 0 count
 v 3 1 0 limit
-v 4 3 0 row
-v 5 5 0 c
+v 4 4 0 row
+v 5 7 0 c
 x 1 3 1
 x 3 0 0
-x 3 4 1
-x 5 4 0
-x 5 5 1
-x 7 5 0
-x 7 3 0
-x 10 5 0
-x 10 1 2
-x 11 2 2
-x 12 1 0
-x 12 2 0
+x 4 4 1
+x 6 4 0
+x 7 5 1
+x 9 5 0
+x 9 3 0
+x 12 5 0
+x 12 1 2
+x 13 2 2
+x 14 1 0
+x 14 2 0
 "#;
 
 #[test]

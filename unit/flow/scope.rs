@@ -13,20 +13,21 @@ def f(xs):
         last = x
 ----
 s 0 -1 3 0 0
-s 1 0 0 0 0
-s 2 1 2 0 0
-s 3 2 0 0 0
-s 4 3 1 0 0
-s 5 1 1 0 0
+s 1 0 1 0 0
+s 2 0 0 0 0
+s 3 2 2 0 0
+s 4 3 0 0 0
+s 5 4 1 0 0
+s 6 2 1 0 0
 v 0 -1 1 xs
-v 1 0 0 x
-v 2 5 0 last
+v 1 1 0 x
+v 2 6 0 last
 x 0 0 0
-x 0 1 1
-x 2 1 0
-x 4 2 0
-x 5 1 0
-x 5 2 1
+x 1 1 1
+x 3 1 0
+x 5 2 0
+x 6 1 0
+x 6 2 1
 ====
 ts @@ var-let @@ rule 8: `var` is function-wide and read before its statement, `let` block-scoped and shadowing
 function f(n: number) {

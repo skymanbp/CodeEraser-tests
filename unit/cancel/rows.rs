@@ -86,7 +86,7 @@ java | class A { double f(int x) { return 0.5; } } | const
 java | class A { String f(int x) { return \"s\"; } } | const
 java | class A { boolean f(int x) { return true; } } | const
 java | class A { boolean f(int x) { return false; } } | const
-c | void f(int x) { ; } | empty
+c | void f(int x) { ; } | none
 c | void f(int x) { {} } | empty
 c | void f(int x) { return; } | silent
 c | void *f(int x) { return NULL; } | silent

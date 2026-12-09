@@ -4,12 +4,16 @@
 //! tables until plan v2.32 step 2 moved those into the core; the legs
 //! test the lowering, so they hang under it.
 
+mod lang_b2;
+mod lang_b2_text;
 mod lang_c;
 mod lang_cpp;
 mod lang_go;
 mod lang_java;
 mod lang_lua;
+mod lang_macro;
 mod lang_py;
 mod lang_r;
 mod lang_rs;
 mod lang_ts;
+mod lang_typed;

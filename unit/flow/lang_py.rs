@@ -44,22 +44,23 @@ def f(xs):
     return x
 ----
 s 0 -1 3 0 0
-s 1 0 0 0 0
-s 2 1 2 0 0
-s 3 2 0 0 0
-s 4 3 13 0 8
-s 5 1 12 0 0
-s 6 -1 0 0 0
-s 7 6 1 0 0
-s 8 -1 14 0 0
-s 9 -1 9 0 0
+s 1 0 1 0 0
+s 2 0 0 0 0
+s 3 2 2 0 0
+s 4 3 0 0 0
+s 5 4 13 0 9
+s 6 2 12 0 0
+s 7 -1 0 0 0
+s 8 7 1 0 0
+s 9 -1 14 0 0
+s 10 -1 9 0 0
 v 0 -1 1 xs
-v 1 0 0 x
+v 1 1 0 x
 x 0 0 0
-x 0 1 1
-x 2 1 0
-x 7 1 1
-x 9 1 0
+x 1 1 1
+x 3 1 0
+x 8 1 1
+x 10 1 0
 ====
 py @@ while-true-try @@ rules 2, 3, 5: `while True` is infinite; try is body · else · except · finally
 def f(a):
