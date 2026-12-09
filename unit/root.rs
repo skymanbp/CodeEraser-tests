@@ -5,6 +5,8 @@ use super::*;
 // caught it before this comment did
 use crate::testutil::scratch;
 
+mod root_target;
+
 /// A scratch tree whose `repo/` carries the anchor, returning
 /// (scratch, anchored repo, a deep descendant). Both ascent tests
 /// need exactly this and the dedup gate refused the second copy.

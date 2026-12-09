@@ -15,12 +15,12 @@ use std::path::Path;
 
 /// A function well past the class floors (113 tokens, as P2 measured
 /// the probe's own count on this shape), and an unrelated one.
-const F: &str = "def relocate_me(rows, key, limit):\n    seen = {}\n    for row in rows:\n        k = row.get(key)\n        if k is None:\n            continue\n        bucket = seen.setdefault(k, [])\n        if len(bucket) >= limit:\n            raise ValueError(\"too many rows for %s\" % k)\n        bucket.append(row)\n    total = sum(len(v) for v in seen.values())\n    return sorted(seen.items(), key=lambda kv: (len(kv[1]), kv[0])), total\n";
+pub(crate) const F: &str = "def relocate_me(rows, key, limit):\n    seen = {}\n    for row in rows:\n        k = row.get(key)\n        if k is None:\n            continue\n        bucket = seen.setdefault(k, [])\n        if len(bucket) >= limit:\n            raise ValueError(\"too many rows for %s\" % k)\n        bucket.append(row)\n    total = sum(len(v) for v in seen.values())\n    return sorted(seen.items(), key=lambda kv: (len(kv[1]), kv[0])), total\n";
 const G: &str = "def unrelated(x):\n    return x + 1\n";
 
 /// A committed, indexed tree where `f` lives in a.py and its twin in
 /// b.py.
-fn twins(tag: &str) -> std::path::PathBuf {
+pub(crate) fn twins(tag: &str) -> std::path::PathBuf {
     let dir = tmp(tag);
     let a = format!("{G}\n\n{F}");
     write_all(&dir, &[("a.py", a.as_str()), ("b.py", F)]);

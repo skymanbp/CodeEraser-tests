@@ -221,6 +221,7 @@ mod gui_erase_words;
 mod health_plugin;
 mod history_recipes;
 mod hook_payloads;
+mod hook_target;
 mod hook_traces;
 mod hooks_inert;
 mod index_epoch;
