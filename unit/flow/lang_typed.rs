@@ -134,6 +134,7 @@ x 0 0 1
 x 1 0 0
 x 1 0 1
 x 1 0 0
+x 1 0 0
 x 1 1 1
 ====
 cpp @@ pack-near @@ R6 near miss: the same braced list without the expansion reads once
@@ -151,6 +152,7 @@ x 0 1 1
 x 1 1 0
 x 1 0 0
 x 1 1 1
+x 1 1 0
 x 1 2 1
 ====
 lua @@ close-local @@ R8: a `<close>` local is address-taken; a `<const>` one is judged

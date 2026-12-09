@@ -70,22 +70,49 @@ Java
   normally: the fields are assigned from the components there.
 "##;
 
+/// The readings readings 4 adds after READINGS_3_TEXT (the flow-macro
+/// lane of v2.36, rulings R13, R14 and the loop else): a stored value
+/// used as a value, post-test loops, Python's loop else.
+pub const READINGS_4_TEXT: &str = r##"
+Stored values (C, C++, Java, TypeScript, Python, R)
+- An assignment, a compound assignment or a prefix increment or
+  decrement used as a value (`return ++p;`, `while ((c = next())
+  != 0)`, Python's `(n := f())`) reads the variable right after
+  storing it: the expression's value is the variable's new value.
+  A postfix increment or decrement yields the old value and reads
+  nothing after its store.
+
+Post-test loops (C, C++, Java, TypeScript `do ... while`, Lua `repeat ... until`)
+- The body runs once before the first test, so a value stored before
+  the loop and overwritten in the body before any read is never read.
+  Where every path through the body leaves the loop (a return, a
+  break, a throw, a goto) and none continues, the test is never
+  evaluated: the condition is unreachable code and a variable read
+  only there is not read. A constant test (`while (0)`, `until false`)
+  is not code and is never a finding.
+
+Loop else (Python)
+- A loop's `else` clause runs when the loop ends without `break`; a
+  loop holding no `break` always reaches its `else`.
+"##;
+
 /// The readings an exam's batches are rendered under, the exam table's
-/// column: 2 (READINGS_TEXT) or 3 (READINGS_TEXT, then
-/// READINGS_3_TEXT); None where the prompt has no such section and the
-/// manifest no `readings` key, read as 1.
+/// column: 2 (READINGS_TEXT), 3 (READINGS_TEXT, then READINGS_3_TEXT)
+/// or 4 (those, then READINGS_4_TEXT); None where the prompt has no
+/// such section and the manifest no `readings` key, read as 1.
 pub fn readings(exam: &FlowExam) -> Option<u32> {
     exam.readings
 }
 
 /// The `{READINGS}` section of an exam's batches: its readings and a
 /// blank line, nothing without readings — a batch of an exam that keeps
-/// readings 2 renders byte for byte as its judges read it.
+/// readings 2 or 3 renders byte for byte as its judges read it.
 pub fn readings_section(exam: &FlowExam) -> String {
     match readings(exam) {
         None => String::new(),
         Some(2) => format!("{READINGS_TEXT}\n"),
         Some(3) => format!("{READINGS_TEXT}{READINGS_3_TEXT}\n"),
+        Some(4) => format!("{READINGS_TEXT}{READINGS_3_TEXT}{READINGS_4_TEXT}\n"),
         Some(n) => panic!("{}: readings {n} has no text", exam.lang),
     }
 }

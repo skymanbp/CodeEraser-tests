@@ -124,7 +124,7 @@ s 9 8 12 0 2
 s 10 7 2 0 0
 s 11 10 11 0 2
 s 12 7 1 0 0
-s 13 6 14 0 0
+s 13 6 14 32 0
 s 14 13 1 0 0
 s 15 13 1 0 0
 s 16 -1 9 0 0
@@ -179,7 +179,7 @@ x 3 3 1
 x 4 2 0
 x 5 3 0
 ====
-java @@ loops-sync @@ rules 5, 9: do-while; `synchronized` is a block with a head; a write in a ternary branch is a read-write; `while (true)` infinite
+java @@ loops-sync @@ rules 5, 9, R14: do-while tests after its body; `synchronized` is a block with a head; a write in a ternary branch is a read-write; `while (true)` infinite
 int f(int a) {
     int x = 0;
     do {
@@ -196,29 +196,33 @@ int f(int a) {
 }
 ----
 s 0 -1 1 0 0
-s 1 -1 3 0 0
+s 1 -1 3 2 0
 s 2 1 0 0 0
 s 3 2 1 0 0
-s 4 -1 0 0 0
-s 5 4 0 0 0
-s 6 5 1 0 0
-s 7 -1 3 2 0
+s 4 1 14 32 0
+s 5 4 2 0 0
+s 6 5 11 32 1
+s 7 -1 0 0 0
 s 8 7 0 0 0
-s 9 8 2 0 0
-s 10 9 11 0 7
-s 11 8 1 0 0
-s 12 -1 9 0 0
+s 9 8 1 0 0
+s 10 -1 3 2 0
+s 11 10 0 0 0
+s 12 11 2 0 0
+s 13 12 11 0 10
+s 14 11 1 0 0
+s 15 -1 9 0 0
 v 0 -1 1 a
 v 1 0 0 x
 x 0 1 1
-x 1 0 0
 x 3 0 2
-x 6 0 0
-x 6 0 2
-x 6 1 1
-x 9 1 0
-x 11 1 2
+x 5 0 0
+x 9 0 0
+x 9 0 2
+x 9 0 0
+x 9 1 1
 x 12 1 0
+x 14 1 2
+x 15 1 0
 ====
 java @@ instanceof-elif @@ rule 8: a pattern binder in an elif condition after a nested then branch lands in the if chain's enclosing scope
 int f(boolean a, boolean b, boolean c, Object o) {
@@ -249,29 +253,32 @@ x 7 3 0
 x 7 4 1
 x 9 4 0
 ====
-java @@ instanceof-do-while @@ rule 8: a pattern binder in a do-while condition, walked after the body's nested statements, lands in the loop's enclosing scope
+java @@ instanceof-do-while @@ rules 8, R14: a pattern binder in a do-while condition is declared at the test after the body
 int f(boolean a, boolean b, Object o) {
     do { if (a) { if (b) { x(); } } } while (o instanceof T t && t.hashCode() > 0);
     return 0;
 }
 ----
-s 0 -1 3 0 0
+s 0 -1 3 2 0
 s 1 0 0 0 0
 s 2 1 2 0 0
 s 3 2 0 0 0
 s 4 3 2 0 0
 s 5 4 0 0 0
 s 6 5 1 0 0
-s 7 -1 9 0 0
+s 7 0 14 32 0
+s 8 7 2 0 0
+s 9 8 11 32 0
+s 10 -1 9 0 0
 v 0 -1 1 a
 v 1 -1 1 b
 v 2 -1 1 o
-v 3 0 0 t
-x 0 2 0
-x 0 3 1
-x 0 3 0
+v 3 8 0 t
 x 2 0 0
 x 4 1 0
+x 8 2 0
+x 8 3 1
+x 8 3 0
 "#;
 
 #[test]

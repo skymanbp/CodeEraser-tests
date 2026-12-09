@@ -87,7 +87,7 @@ x 12 4 0
 x 12 1 1
 x 13 1 0
 ====
-lua @@ repeat @@ rule 5: `until` reads the body's locals; `while true` and `until false` are infinite
+lua @@ repeat @@ rules 5, R14: `until` tests after the body and reads its locals; `while true` and `until false` are infinite
 local function f(n)
   repeat
     local d = n % 10
@@ -102,31 +102,36 @@ local function f(n)
   until false
 end
 ----
-s 0 -1 3 0 0
+s 0 -1 3 2 0
 s 1 0 0 0 0
 s 2 1 1 0 0
 s 3 1 1 0 0
-s 4 -1 3 2 0
-s 5 4 0 0 0
-s 6 5 2 0 0
-s 7 6 0 0 0
-s 8 7 11 0 4
-s 9 5 1 0 0
-s 10 -1 3 2 0
-s 11 10 0 0 0
-s 12 11 1 0 0
+s 4 0 14 32 0
+s 5 4 2 0 0
+s 6 5 11 32 0
+s 7 -1 3 2 0
+s 8 7 0 0 0
+s 9 8 2 0 0
+s 10 9 0 0 0
+s 11 10 11 0 7
+s 12 8 1 0 0
+s 13 -1 3 2 0
+s 14 13 0 0 0
+s 15 14 1 0 0
+s 16 13 14 32 0
+s 17 16 1 32 0
 v 0 -1 1 n
 v 1 2 0 d
-x 0 1 0
 x 2 0 0
 x 2 1 1
 x 3 0 0
 x 3 0 1
-x 6 0 0
+x 5 1 0
 x 9 0 0
-x 9 0 1
 x 12 0 0
 x 12 0 1
+x 15 0 0
+x 15 0 1
 ====
 lua @@ error-load @@ rules 3, 7, 9: error never returns, load is dynamic, a field write and a method call read their base
 function M.f(self, x)

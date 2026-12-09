@@ -48,7 +48,7 @@ fn head_offence(i: i64, [seq, parent, k, flags, aux]: [i64; 5]) -> Option<&'stat
     if seq != i || parent >= seq || parent < -1 {
         return Some("seq not consecutive or parent not before");
     }
-    if !(0..=15).contains(&k) || !(0..=31).contains(&flags) {
+    if !(0..=15).contains(&k) || !(0..=63).contains(&flags) {
         return Some("kind or flags out of range");
     }
     if bit(0) && k != 2 && k != 4 || bit(1) && k != 3 || bit(2) && k != 5 {

@@ -47,12 +47,14 @@ kind: branch_binders interpolated_strings prototype_kinds prototype_reads type_r
 token: lasting_storage token op jump_words
 name: noreturn return_calls dynamic_names receiver_names discard_names dispatch_calls std ignored_prefixes
 pos: results self_label header body cond init update target iter else then subject arms binder pattern value guard param resources item items storage alternative left right name args missing type
-kind pos: else_kinds finally_kinds gotos call_forms params binder_paths pattern_binders name_positions update_kinds default_arg_fields jump_sites macro_args macro_params
+kind pos: else_kinds finally_kinds gotos call_forms params binder_paths pattern_binders name_positions update_kinds default_arg_fields jump_sites macro_args macro_params statement_exprs
 kind pos pos: cond_wrappers labels jump_macros
 kind token: const_true const_false jump_repeats
 kind kind: template_reads placeholder
 kind name: noreturn_attrs taken_attributes
 kind name name: ignored_annotations
+kind token skip: value_yields
+kind pos skip: value_flow
 kind mark: address_ops field_params
 kind pos token: conditional_ctx
 pos token: holds
@@ -273,4 +275,19 @@ fn every_table_has_containers_exits_and_names() {
             .any(|l| !l.update.is_empty())
     };
     assert!(c_style(Lang::C) && c_style(Lang::Cpp), "the C family's for");
+}
+
+/// R13's words are choices (rows.rs Order, Effect): a table naming any
+/// other word is refused when it is read, never taken for a drop.
+#[test]
+fn r13_words_outside_their_choices_refuse() {
+    for (key, row) in [
+        ("value_flow", "[['expression_statement', '*', 'drp']]"),
+        ("value_yields", "[['update_expression', '', 'prefx']]"),
+    ] {
+        let text = format!("{key} = {row}");
+        assert!(toml::from_str::<FlowSpec>(&text).is_err(), "{text}: read");
+        let good = text.replace("drp", "drop").replace("prefx", "prefix");
+        assert!(toml::from_str::<FlowSpec>(&good).is_ok(), "{good}: refused");
+    }
 }

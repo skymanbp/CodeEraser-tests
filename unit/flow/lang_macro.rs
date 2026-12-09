@@ -2,7 +2,8 @@
 //! (the flow-macro lane, F1 / F2 and R3): a unit invoking a jump macro of
 //! its own file is dynamic (statement flag 8), a call taking a statement
 //! argument is dynamic, a name written in a call's argument list is
-//! address-taken (variable flag 8). Each rule with its near miss.
+//! address-taken (variable flag 8); a GNU statement expression makes
+//! its unit dynamic (R15). Each rule with its near miss.
 
 use crate::flow::lower::shape::run_table;
 
@@ -149,6 +150,7 @@ x 0 1 1
 x 1 2 1
 x 2 0 0
 x 2 1 1
+x 2 1 0
 x 3 0 0
 x 3 2 1
 ====
@@ -166,6 +168,48 @@ v 0 -1 1 v
 v 1 0 2 t
 x 0 1 1
 x 2 0 0
+====
+c @@ statement-expr @@ R15: a GNU statement expression holds a statement: the unit is dynamic
+int f(int x) {
+    int y = ({ x = g(); });
+    return y;
+}
+----
+s 0 -1 1 8 0
+s 1 -1 9 0 0
+v 0 -1 1 x
+v 1 0 0 y
+x 0 0 1
+x 0 1 1
+x 1 1 0
+====
+c @@ statement-expr-near @@ R15 near miss: a plain parenthesized expression: judged
+int f(int x) {
+    int y = (x = g());
+    return y;
+}
+----
+s 0 -1 1 0 0
+s 1 -1 9 0 0
+v 0 -1 1 x
+v 1 0 0 y
+x 0 0 1
+x 0 0 0
+x 0 1 1
+x 1 1 0
+====
+cpp @@ statement-expr-lambda @@ R15 near miss: a statement expression inside a lambda is the lambda's own: the outer unit is judged
+int f(int v) {
+    auto h = [&]() { return ({ v + 1; }); };
+    return h();
+}
+----
+s 0 -1 1 0 0
+s 1 -1 9 0 0
+v 0 -1 3 v
+v 1 0 8 h
+x 0 1 1
+x 1 1 0
 "#;
 
 #[test]

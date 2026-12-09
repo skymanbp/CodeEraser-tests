@@ -12,7 +12,7 @@
 
 use super::draw::text;
 use super::prompt::{PROMPT, readings, readings_section};
-pub use super::prompt::{READINGS_3_TEXT, READINGS_TEXT};
+pub use super::prompt::{READINGS_3_TEXT, READINGS_4_TEXT, READINGS_TEXT};
 use super::{FlowExam, exam};
 use crate::eval_lang_parts::generate::env;
 use crate::eval_support::pinned_at;

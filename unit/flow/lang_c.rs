@@ -37,7 +37,7 @@ s 8 4 5 4 0
 s 9 8 13 0 12
 s 10 4 5 4 0
 s 11 10 1 0 0
-s 12 2 14 0 0
+s 12 2 14 32 0
 s 13 12 1 0 0
 s 14 -1 3 2 0
 s 15 14 0 0 0
@@ -118,7 +118,7 @@ x 1 0 0
 x 1 1 1
 x 2 1 0
 ====
-c @@ do-while @@ rules 3, 5, 9: do-while, `while (1)` infinite, an index or deref write reads its base, a `_Noreturn` declaration's name never returns
+c @@ do-while @@ rules 3, 5, 9, R14: do-while tests after its body, `while (1)` infinite, an index or deref write reads its base, a `_Noreturn` declaration's name never returns
 _Noreturn void die(const char *m);
 int f(int *p, int n) {
     int buf[4];
@@ -137,15 +137,20 @@ int f(int *p, int n) {
 s 0 -1 1 0 0
 s 1 -1 1 0 0
 s 2 -1 1 0 0
-s 3 -1 3 0 0
+s 3 -1 3 2 0
 s 4 3 0 0 0
 s 5 4 1 0 0
-s 6 -1 3 2 0
-s 7 6 0 0 0
-s 8 7 2 0 0
-s 9 8 11 0 6
-s 10 -1 15 0 0
-s 11 -1 9 0 0
+s 6 3 14 32 0
+s 7 6 2 0 0
+s 8 7 11 32 3
+s 9 -1 3 2 0
+s 10 9 0 0 0
+s 11 10 2 0 0
+s 12 11 11 0 9
+s 13 9 14 32 0
+s 14 13 1 32 0
+s 15 -1 15 0 0
+s 16 -1 9 0 0
 v 0 -1 1 p
 v 1 -1 1 n
 v 2 0 0 buf
@@ -153,10 +158,10 @@ x 1 1 0
 x 1 2 0
 x 2 2 0
 x 2 0 0
-x 3 1 0
 x 5 1 2
-x 8 1 0
+x 7 1 0
 x 11 1 0
+x 16 1 0
 ====
 c @@ conditional @@ rule 9: a write in a conditional branch or an `&&` right operand is a read-write; a member write reads its base
 void f(int c, struct S *s) {
@@ -179,9 +184,11 @@ v 3 0 0 y
 x 0 2 1
 x 1 0 0
 x 1 2 2
+x 1 2 0
 x 1 3 1
 x 2 0 0
 x 2 2 2
+x 2 2 0
 x 3 2 0
 x 3 1 0
 x 4 3 0

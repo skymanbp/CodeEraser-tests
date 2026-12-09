@@ -23,7 +23,7 @@ s 3 2 0 0 0
 s 4 3 2 0 0
 s 5 4 13 0 7
 s 6 3 1 0 0
-s 7 2 14 0 0
+s 7 2 14 32 0
 s 8 7 1 0 0
 s 9 -1 9 0 0
 v 0 -1 1 n
@@ -101,7 +101,7 @@ s 12 11 0 0 0
 s 13 12 2 0 0
 s 14 13 13 0 16
 s 15 12 1 0 0
-s 16 -1 14 0 0
+s 16 -1 14 32 0
 s 17 -1 9 0 0
 v 0 -1 1 xs
 v 1 2 0 row
@@ -114,7 +114,7 @@ x 7 2 0
 x 9 2 0
 x 13 0 0
 ====
-ts @@ loops-try @@ rules 2, 3, 5: do-while, `while (true)` infinite, try · catch · finally, throw
+ts @@ loops-try @@ rules 2, 3, 5, R14: do-while tests after its body, `while (true)` infinite, try · catch · finally, throw
 function f(a: number) {
   do {
     a--;
@@ -131,32 +131,35 @@ function f(a: number) {
   }
 }
 ----
-s 0 -1 3 0 0
+s 0 -1 3 2 0
 s 1 0 0 0 0
 s 2 1 1 0 0
-s 3 -1 3 2 0
-s 4 3 0 0 0
-s 5 4 6 0 0
-s 6 5 0 0 0
-s 7 6 1 0 0
-s 8 6 2 0 0
-s 9 8 10 0 0
-s 10 5 7 0 0
-s 11 10 0 0 0
-s 12 11 1 0 0
-s 13 5 8 0 0
+s 3 0 14 32 0
+s 4 3 2 0 0
+s 5 4 11 32 0
+s 6 -1 3 2 0
+s 7 6 0 0 0
+s 8 7 6 0 0
+s 9 8 0 0 0
+s 10 9 1 0 0
+s 11 9 2 0 0
+s 12 11 10 0 0
+s 13 8 7 0 0
 s 14 13 0 0 0
 s 15 14 1 0 0
+s 16 8 8 0 0
+s 17 16 0 0 0
+s 18 17 1 0 0
 v 0 -1 1 a
-v 1 10 0 e
-x 0 0 0
+v 1 13 0 e
 x 2 0 2
-x 7 0 0
-x 7 0 1
-x 8 0 0
-x 10 1 1
-x 12 1 0
-x 15 0 1
+x 4 0 0
+x 10 0 0
+x 10 0 1
+x 11 0 0
+x 13 1 1
+x 15 1 0
+x 18 0 1
 ====
 ts @@ destructure @@ rules 8, 9: patterns bind each name, defaults read first, var is function-wide, a shorthand reads, a member write reads its base, `??` guards a write
 function f({ a, b }: P, [c] = [1], d = a) {
@@ -195,6 +198,7 @@ x 4 3 0
 x 4 5 2
 x 5 3 0
 x 5 5 2
+x 5 5 0
 x 5 7 1
 x 6 4 0
 x 6 6 0

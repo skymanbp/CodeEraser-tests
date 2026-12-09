@@ -126,7 +126,7 @@ pub fn assert_flow_review_tampering(exam: &FlowExam, sample: &Value, pristine: &
     assert_tampering_refused(pristine, &mutations, &check);
     let forgeries: [Forgery; 4] = [
         (&flip_truth, "a flipped truth"),
-        (&|d| d["readings"] = json!(4), "forged readings"),
+        (&|d| d["readings"] = json!(5), "forged readings"),
         (&|d| rows(d).swap(0, 1), "a swapped pair"),
         (
             &|d| d["rows"][0]["batch"] = json!(d["rows"][0]["batch"].as_u64().unwrap_or(0) + 1),

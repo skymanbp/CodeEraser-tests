@@ -96,6 +96,7 @@ x 3 3 0
 x 4 4 1
 x 5 0 0
 x 5 4 2
+x 5 4 0
 x 6 4 0
 ====
 cpp @@ defaults @@ rules 3, 9: a default argument is read in the unit's first, synthetic statement; a `[[noreturn]]` declaration's name never returns
