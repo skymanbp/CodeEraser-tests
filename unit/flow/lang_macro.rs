@@ -105,6 +105,37 @@ s 0 -1 1 0 0
 v 0 -1 1 v
 x 0 0 0
 ====
+c @@ jump-macro-argument @@ F2 near miss: a jump macro's name passed as a call's argument is no invocation: judged
+#define LEAVE goto out
+int f(int n) {
+    g(LEAVE);
+out:
+    return n;
+}
+----
+s 0 -1 1 0 0
+s 1 -1 14 0 0
+s 2 1 9 0 0
+v 0 -1 1 n
+x 2 0 0
+====
+cpp @@ jump-macro-lambda @@ F2 near miss: a jump macro invoked inside a lambda is the lambda's own: the outer unit is judged
+#define CHECK(r) { if ((r) < 0) return; }
+int f(int n) {
+    auto l = [&] { CHECK(n); };
+    l();
+    return n;
+}
+----
+s 0 -1 1 0 0
+s 1 -1 1 0 0
+s 2 -1 9 0 0
+v 0 -1 3 n
+v 1 0 8 l
+x 0 1 1
+x 1 1 0
+x 2 0 0
+====
 c @@ statement-arg @@ R3a: a statement among a call's arguments: the unit is dynamic
 int f(int y) {
     RUN(stderr, { y = 1; });
