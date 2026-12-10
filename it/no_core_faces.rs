@@ -87,6 +87,20 @@ fn doctor_folds_the_definition_package_into_its_verdict() {
     let env = [("CE_CORE_BIN", core.as_str())];
     let console = common::run_ce_env(&dir, &["doctor"], &env);
     assert_eq!(console.status.code(), Some(2), "{console:?}");
+    // plan v2.36 step 7: the tombstone and cancel rows read the core's
+    // factory table; with no package they say `unknown`, and every line
+    // still prints (the package line on stderr, the class rows on stdout)
+    let said = [&console.stdout, &console.stderr]
+        .map(|b| String::from_utf8_lossy(b).into_owned())
+        .concat();
+    assert_eq!(said.matches("guard class ").count(), 4, "{said}");
+    for line in [
+        "definition package: UNAVAILABLE",
+        "guard class tombstone ([tombstone] tier): unknown",
+        "guard class cancel ([cancel] tier): unknown",
+    ] {
+        assert!(said.contains(line), "{said}");
+    }
     let out = common::run_ce_env(&dir, &json_args, &env);
     assert_eq!(out.status.code(), Some(2), "{out:?}");
     let tables = serde_json::from_slice::<Value>(&out.stdout).expect("json")["tables"].clone();

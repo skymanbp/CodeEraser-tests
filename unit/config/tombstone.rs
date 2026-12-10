@@ -2,12 +2,29 @@ use super::*;
 use crate::config::{Config, canonical};
 use crate::testutil::scratch;
 
-/// The tier is the class's own: unset reads the route default, a
-/// declared tier reads itself, and a mistyped one is refused by name
-/// — never rendered as something that looks armed.
+/// The tier is the class's own: unset reads the core's factory value
+/// (`deny`, budget 0 — plan v2.36 step 7), a declared tier reads itself,
+/// and a mistyped one is refused by name — never rendered as something
+/// that looks armed. The factory value and the silent tier are two
+/// constants answering two questions.
 #[test]
 fn the_tier_is_declared_defaulted_or_refused_by_name() {
-    assert_eq!(TombstoneCfg::default().tier(), "observe");
+    let none = TombstoneCfg::default();
+    assert_eq!((none.tier(), none.budget()), ("deny", 0));
+    assert_eq!(
+        (factory().tier, factory().budget, factory().instructed_cap),
+        ("deny", 0, "warn")
+    );
+    assert_eq!(crate::config::SILENT_TIER, "observe");
+    let back = TombstoneCfg {
+        tier: Some(crate::config::SILENT_TIER.into()),
+        ..TombstoneCfg::default()
+    };
+    assert_eq!(
+        back.tier(),
+        crate::config::SILENT_TIER,
+        "the one-line way back"
+    );
     let warn = TombstoneCfg {
         tier: Some("warn".into()),
         ..TombstoneCfg::default()
@@ -22,21 +39,23 @@ fn the_tier_is_declared_defaulted_or_refused_by_name() {
     assert!(fault.contains("observe | warn | ask | deny"), "{fault}");
 }
 
-/// Every key is a canonical-form knob: the default tier spelled out
-/// is silence, each other declaration moves the digest by name, and
-/// no two move it the same way.
+/// Every key is a canonical-form knob: the factory tier and budget
+/// spelled out are silence, each other declaration moves the digest by
+/// name, and no two move it the same way.
 #[test]
 fn the_table_enters_the_knob_fingerprint_like_any_other() {
     let parse = |toml: &str| toml::from_str::<Config>(toml).expect(toml);
     for silent in [
-        "[tombstone]\ntier = \"observe\"\n",
+        "[tombstone]\ntier = \"deny\"\n",
+        "[tombstone]\nbudget = 0\n",
         "[tombstone]\ninstructions = true\n",
     ] {
         assert_eq!(parse(silent).knobs_digest(), None, "{silent}");
     }
     let moved = [
         "[tombstone]\ntier = \"warn\"\n",
-        "[tombstone]\nbudget = 0\n",
+        "[tombstone]\nbudget = 1\n",
+        "[tombstone]\ntier = \"observe\"\n",
         "[tombstone]\nledger = [\"docs/plan.md\"]\n",
         "[tombstone]\nterms = [\"pork\"]\n",
         "[tombstone]\ninstructions = false\n",
@@ -58,7 +77,7 @@ fn the_table_enters_the_knob_fingerprint_like_any_other() {
     );
     assert_eq!(
         canonical(&parse(moved[1])),
-        serde_json::json!({"tombstone": {"budget": 0}})
+        serde_json::json!({"tombstone": {"budget": 1}})
     );
 }
 

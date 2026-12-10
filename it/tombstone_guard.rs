@@ -12,7 +12,10 @@ use std::path::{Path, PathBuf};
 
 pub(crate) fn seed(name: &str) -> PathBuf {
     let dir = common::tmp(name);
-    common::declare(&dir, "[guard]\nmode = \"observe\"\n");
+    common::declare(
+        &dir,
+        "[guard]\nmode = \"observe\"\n\n[tombstone]\ntier = \"observe\"\n",
+    );
     dir
 }
 
@@ -61,7 +64,9 @@ fn fires(dir: &Path, rel: &str, before: &str, after: &str, site: &str) -> serde_
     assert_eq!(sites(&line), [site], "{line}");
     assert!(line["erased"].as_u64().expect("erased") > 0);
     assert_eq!(line["mode"], "observe");
-    assert_eq!(line["judged"]["over"], false, "no budget declared: {line}");
+    // the factory budget is 0 (plan v2.36 step 7): one site is over,
+    // and the fixture's declared observe tier says nothing
+    assert_eq!(line["judged"]["over"], true, "{line}");
     assert_eq!(
         line["applied"], true,
         "observe lets the write through: {line}"

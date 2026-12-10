@@ -26,6 +26,12 @@ fn rows_are_five_integers_and_the_budget_is_knob_zero() {
     assert_eq!(sent, want);
     let body = judged::budget_body(&sent, Some(0));
     assert_eq!(body, json!({"rows": want, "knobs": [[0, 0]]}));
+    // plan v2.36 step 7: each kind that is on rides knob kind + 1
+    let body = judged::tiered_body(&sent, Some(0), &[[1, 3], [5, 1]]);
+    assert_eq!(
+        body,
+        json!({"rows": want, "knobs": [[0, 0], [1, 3], [5, 1]]})
+    );
 }
 
 /// A whole reply, the keys of `edit` laid over it.
@@ -33,7 +39,7 @@ fn reply(edit: Value) -> Value {
     let mut r = json!({
         "sites": [0, 2],
         "counts": {"rows": 3, "commented": 1, "switched": 0, "overridden": 0, "inverse": 0, "shell": 1},
-        "over": true, "knobs": [[0, 0]], "degraded": false
+        "over": true, "overWarn": true, "overDeny": false, "knobs": [[0, 0]], "degraded": false
     });
     for (k, v) in edit.as_object().expect("an object") {
         r[k] = v.clone();
@@ -47,8 +53,15 @@ fn replies_are_read_or_refused_by_name() {
     let sent = rows(&measured());
     let ok = consume(&reply(json!({})), &sent).expect("a judgment");
     assert_eq!(
-        (ok.sites, ok.commented, ok.shell, ok.over),
-        (vec![0, 2], 1, 1, true)
+        (
+            ok.sites,
+            ok.commented,
+            ok.shell,
+            ok.over,
+            ok.over_warn,
+            ok.over_deny
+        ),
+        (vec![0, 2], 1, 1, true, true, false)
     );
     let refused = [
         json!({"sites": [2, 0]}),
@@ -57,6 +70,7 @@ fn replies_are_read_or_refused_by_name() {
         json!({"counts": {"rows": 3, "shell": 1}}),
         json!({"over": "yes"}),
         json!({"degraded": true, "reason": "cancel_too_large"}),
+        json!({"overDeny": null}),
     ];
     let why: Vec<String> = refused
         .iter()
@@ -71,7 +85,7 @@ fn replies_are_read_or_refused_by_name() {
         "{why:?}"
     );
     assert!(
-        why[4].contains("over") && why[5] == "cancel_too_large",
+        why[4].contains("over") && why[5] == "cancel_too_large" && why[6].contains("overDeny"),
         "{why:?}"
     );
 }

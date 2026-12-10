@@ -3,11 +3,11 @@ use crate::guard::envelope::{Envelope, ToolInput};
 use crate::testutil::scratch;
 
 /// An off class returns before anything is read: the write below
-/// comments out a whole body (a kind-0 candidate), and without a
-/// declared `[cancel] tier` — no config, or a config without the table,
-/// or a table with a budget alone — the leg answers None at its first
-/// statement (`leg::armed`), before `judged_pair` reads the file and
-/// before either side is parsed.
+/// comments out a whole body (a kind-0 candidate), and with every kind
+/// off — no config (a ce.toml that did not read arms nothing), or
+/// `[cancel] tier = "off"` with or without a budget — the leg answers
+/// None at its first statement (`leg::armed`), before `judged_pair`
+/// reads the file and before either side is parsed.
 #[test]
 fn an_off_class_returns_before_any_read_or_parse() {
     let dir = scratch("guard-cancel-off");
@@ -26,8 +26,8 @@ fn an_off_class_returns_before_any_read_or_parse() {
     };
     let off = [
         None,
-        Some(toml::from_str::<Config>("").expect("empty")),
-        Some(toml::from_str::<Config>("[cancel]\nbudget = 0\n").expect("budget")),
+        Some(toml::from_str::<Config>("[cancel]\ntier = \"off\"\n").expect("off")),
+        Some(toml::from_str::<Config>("[cancel]\ntier = \"off\"\nbudget = 3\n").expect("budget")),
     ];
     for cfg in off {
         let fenced = cfg.map(|c| (c, Fence::None));

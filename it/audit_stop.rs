@@ -1,13 +1,14 @@
 //! `ce audit --hook` e2e: real git repo, Stop envelope on stdin. Deny
-//! blocks on touched duplication; observe logs silently; the
-//! stop_hook_active loop guard short-circuits.
+//! blocks on touched duplication; observe and warn never block but
+//! speak the session's summary (plan v2.36 step 7, `systemMessage`);
+//! the stop_hook_active loop guard short-circuits.
 
 // The seed-and-assert throat lives in common/audit.rs — the bypass
 // battery wants the same one, and two copies of it were a clone.
 use crate::common;
 use crate::common::{
     assert_stop_blocks as assert_blocks, committed_then, git, seed_git_clone_repo as seed_repo,
-    stop_envelope as envelope, stop_observe as silent_audit_observe, tmp,
+    stop_envelope as envelope, stop_observe as silent_audit_observe, stop_voice, tmp,
 };
 
 #[test]
@@ -30,8 +31,56 @@ fn untracked_duplicate_from_bash_still_blocks() {
     );
 }
 
+/// Plan v2.36 step 7: a Stop that does not block says one line to the
+/// user when there is anything to say — at observe the summary alone,
+/// at warn the duplicate verdict too; a deny verdict's block carries
+/// the summary in its reason (one object, never a second beside it).
 #[test]
-fn observe_mode_is_silent_but_logs() {
+fn the_stop_speaks_its_summary_and_warn_never_blocks() {
+    let summary = "duplicate block(s)";
+    let at = |mode: &str| {
+        let dir = tmp(&format!("audit-voice-{mode}"));
+        seed_repo(&dir, mode);
+        dir
+    };
+    let observe = stop_voice(&at("observe")).expect("the summary speaks");
+    let said = observe["systemMessage"].as_str().expect("a line");
+    assert!(
+        said.contains(summary) && !said.contains("deduplicate"),
+        "{said}"
+    );
+    let warn = stop_voice(&at("warn")).expect("the warn verdict speaks");
+    let said = warn["systemMessage"].as_str().expect("a line");
+    assert!(
+        said.contains("deduplicate") && said.contains(summary),
+        "{said}"
+    );
+    assert_blocks(&at("deny"), summary);
+}
+
+/// A write the tombstone class refuses (factory deny, budget 0), then
+/// the Stop: its summary counts that write once as probed and once as
+/// refused, and nothing else (plan v2.36 step 7).
+#[test]
+fn a_refused_write_is_one_probed_and_one_refused_in_the_summary() {
+    let dir = tmp("audit-summary-refused");
+    common::write_doc(
+        &dir,
+        "--- r.md\n# Dongpo Pork\n--- ce.toml\n[guard]\nmode = \"observe\"\n",
+    );
+    common::init_and_commit(&dir, "seed");
+    let env = common::pretooluse_envelope_at(&dir, "r.md", "Write", "# Tomato (no Dongpo Pork)\n");
+    common::expect_decision(&dir, &env, "deny");
+    let voice = stop_voice(&dir).expect("the summary speaks");
+    let said = voice["systemMessage"].as_str().expect("a line");
+    assert!(
+        said.contains("1 write(s) probed since the last stop, 1 refused"),
+        "{said}"
+    );
+}
+
+#[test]
+fn observe_mode_never_blocks_but_logs() {
     let dir = tmp("audit-observe");
     seed_repo(&dir, "observe");
     let line = silent_audit_observe(&dir);

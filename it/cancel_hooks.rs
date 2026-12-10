@@ -29,10 +29,16 @@ fn seeded_with(name: &str, toml: &str, before: &str) -> PathBuf {
     dir
 }
 
-const OBSERVE: &str = "[guard]\nmode = \"observe\"\n";
+const OBSERVE: &str = "[guard]\nmode = \"observe\"\n[tombstone]\ntier = \"observe\"\n";
 
 fn armed(tier: &str) -> String {
     format!("{OBSERVE}\n[cancel]\ntier = \"{tier}\"\nbudget = 0\n")
+}
+
+/// The guard's reason for refusing `after` written at a.py.
+fn refused(dir: &Path, after: &str) -> String {
+    let env = common::pretooluse_envelope_at(dir, "a.py", "Write", after);
+    common::expect_decision(dir, &env, "deny")
 }
 
 /// The last line of `event` in the feed, if any.
@@ -59,14 +65,31 @@ fn precommit_with(dir: &Path, after: &str) -> (bool, String, serde_json::Value) 
     (out.status.success(), stdout, common::last_observe(dir))
 }
 
+/// Plan v2.36 step 7: undeclared, the core's factory table judges —
+/// `commented` at deny, budget 0, so the commented-out run is refused
+/// and the line names the kinds that are on; `[cancel] tier = "off"`,
+/// the way back, writes no line and says nothing.
 #[test]
-fn an_undeclared_class_writes_no_line_and_says_nothing() {
-    let dir = seeded("cancel-off", OBSERVE);
-    let env = common::pretooluse_envelope_at(&dir, "a.py", "Write", AFTER);
-    let out = common::run_hook(&dir, &["probe", "--hook"], &env);
+fn an_undeclared_class_judges_at_the_factory_table_and_off_says_nothing() {
+    let dir = seeded("cancel-factory", OBSERVE);
+    let reason = refused(&dir, AFTER);
+    assert!(reason.contains("commented-out run(s) of code"), "{reason}");
+    let line = last_of(&dir, "cancel").expect("a cancel line");
+    let tiers = serde_json::json!({"commented": "deny", "overridden": "deny"});
+    assert_eq!(
+        (&line["tiers"], &line["mode"]),
+        (&tiers, &serde_json::json!("deny")),
+        "{line}"
+    );
+    let off = seeded(
+        "cancel-off",
+        &format!("{OBSERVE}\n[cancel]\ntier = \"off\"\n"),
+    );
+    let env = common::pretooluse_envelope_at(&off, "a.py", "Write", AFTER);
+    let out = common::run_hook(&off, &["probe", "--hook"], &env);
     assert!(out.trim().is_empty(), "{out}");
-    assert!(last_of(&dir, "cancel").is_none(), "no cancel line");
-    let (ok, stdout, line) = precommit(&dir);
+    assert!(last_of(&off, "cancel").is_none(), "no cancel line");
+    let (ok, stdout, line) = precommit(&off);
     assert!(ok && line.get("cancel").is_none(), "{stdout} {line}");
 }
 
@@ -117,6 +140,30 @@ fn the_git_hook_faces_and_the_stop_judge_at_the_declared_tier() {
 /// A kept write that a write added before its read now overrides.
 const STORED: &str = "def f(a, b):\n    t = a + b\n    return t\n";
 const OVERRIDDEN: &str = "def f(a, b):\n    t = a + b\n    t = 0\n    return t\n";
+
+/// Plan v2.36 step 7: a kind turned on alone is still measured — the
+/// whole class off with `overridden` back at deny, and the factory table
+/// with `commented` off, both refuse the overridden store.
+#[test]
+fn one_kind_on_alone_still_refuses_its_site() {
+    for (tag, cancel) in [
+        (
+            "cancel-one-kind",
+            "[cancel]\ntier = \"off\"\n[cancel.kinds]\noverridden = \"deny\"\n",
+        ),
+        (
+            "cancel-no-commented",
+            "[cancel.kinds]\ncommented = \"off\"\n",
+        ),
+    ] {
+        let dir = seeded_with(tag, &format!("{OBSERVE}\n{cancel}"), STORED);
+        let reason = refused(&dir, OVERRIDDEN);
+        assert!(
+            reason.contains("overrides before anything reads them"),
+            "{tag}: {reason}"
+        );
+    }
+}
 
 /// Kind 2 way (d) reads the flow judgment the flow leg asked: the write
 /// is refused with the kind's own sentence, and the commit and the Stop
@@ -179,7 +226,7 @@ fn both_warn(with_cancel: bool) -> String {
     let cancel = if with_cancel {
         "\n[cancel]\ntier = \"warn\"\nbudget = 0\n"
     } else {
-        ""
+        "\n[cancel]\ntier = \"off\"\n"
     };
     format!("{OBSERVE}\n[flow]\ntier = \"warn\"\n{cancel}")
 }

@@ -32,7 +32,7 @@ fn leg(tier: &str, judged: Result<Judged, String>, unread: usize) -> Leg {
         feed: serde_json::Value::Null,
         judged,
         tier: tier.into(),
-        budget: Some(0),
+        budget: 0,
         shown: vec![row],
         erased: 1,
         unread,
@@ -89,7 +89,7 @@ fn the_request_carries_the_verdicts_as_rows_and_the_paths_as_references() {
 #[test]
 fn a_degraded_leg_is_state_two_and_names_its_error() {
     let t = leg("observe", Err("core unavailable".into()), 2);
-    assert_eq!(tomb_row(&t, Some(0)), [2, 0, 0, 0, 1, 0, 0, 0, 2, 0]);
+    assert_eq!(t.row(), [2, 0, 0, 0, 1, 0, 0, 0, 2, 0]);
     let said = Said {
         tomb: Some(&t),
         git: true,
@@ -166,4 +166,31 @@ fn the_instructed_row_rides_only_when_there_are_instructed_sites() {
     assert_eq!(rows(&at(&none)), serde_json::Value::Null);
     assert_eq!(rows(&at(&some)), serde_json::json!([[1, 1, 1]]));
     assert!(!at(&some).blocked());
+}
+
+/// Plan v2.36 step 7: the Stop speaks when anything is to be said — an
+/// instructed-only site (`overInstructed`, not `over`) is one of the
+/// tombstone sites (the core lists it in `sites` too), so it reaches the
+/// summary even when no write was probed; an all-zero Stop says nothing.
+#[test]
+fn an_instructed_site_alone_makes_the_stop_speak() {
+    let instructed = Ok(Judged {
+        sites: vec![0],
+        label: 0,
+        prose: 1,
+        over: false,
+        instructed: vec![0],
+        over_instructed: true,
+        ..Judged::default()
+    });
+    let t = leg("warn", instructed, 0);
+    let at = |tomb| Said {
+        tomb,
+        git: true,
+        stop: Some([0, 0, 0]),
+        ..Said::bare(Face::Stop)
+    };
+    assert!(at(Some(&t)).speaks());
+    assert!(!at(Some(&t)).blocked());
+    assert!(!at(None).speaks(), "nothing to say");
 }

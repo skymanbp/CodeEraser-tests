@@ -47,7 +47,8 @@ fn requests() -> Vec<Request> {
         },
         Request::Cancel {
             rows: vec![vec![0, 6, 2, 0, 4], vec![4, 12, 2, 1, 0]],
-            budget: None,
+            budget: Some(0),
+            tiers: vec![[1, 3], [5, 1]],
         },
         Request::Flow(FlowTables {
             units: vec![vec![0, 5, 0]],

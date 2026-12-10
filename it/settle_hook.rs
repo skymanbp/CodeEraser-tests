@@ -18,7 +18,10 @@ use std::path::{Path, PathBuf};
 /// 400-line one at 222‰ is observed.
 fn armed(name: &str) -> PathBuf {
     let dir = common::tmp(name);
-    common::declare(&dir, "[guard]\nmode = \"observe\"\nzone_tiers = true\n");
+    common::declare(
+        &dir,
+        "[guard]\nmode = \"observe\"\nzone_tiers = true\n[tombstone]\ntier = \"observe\"\n",
+    );
     dir
 }
 

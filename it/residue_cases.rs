@@ -60,7 +60,7 @@ fn s<'a>(c: &'a Value, key: &str) -> &'a str {
 }
 
 /// One side's text: the exam keeps a file as its lines.
-fn text(lines: &Value) -> String {
+pub(crate) fn text(lines: &Value) -> String {
     let lines: Vec<&str> = lines
         .as_array()
         .into_iter()
@@ -224,7 +224,7 @@ fn cancel_sites(c: &Value, link: &mut codeeraser::corelink::Link) -> usize {
         assert_eq!(m.flow_unread, 0, "{}: {:?}", s(c, "id"), m.flow_why);
         all.rows.extend(m.rows);
     }
-    let judged = cancel::wire::judge(link, &all, None);
+    let judged = cancel::wire::judge(link, &all, &cancel::leg::Armed::every("observe", 0));
     judged
         .unwrap_or_else(|why| panic!("{}: {why}", s(c, "id")))
         .sites

@@ -106,8 +106,9 @@ fn last_tombstone(dir: &Path) -> serde_json::Value {
 fn the_declared_tier_and_budget_decide_and_observe_stays_silent() {
     // plan v2.27 step 4: the class speaks at ITS tier when the core
     // says the declared budget is exceeded — deny refuses the write
-    // with the class's sentence and the first site; the route default
-    // records the same judgment and says nothing
+    // with the class's sentence and the first site; the declared observe
+    // tier (the one-line way back from the factory deny) records the same
+    // judgment and says nothing
     let dir = common::tmp("tomb-guard-tier");
     let toml =
         |tier: &str| format!("[guard]\nmode = \"observe\"\n\n[tombstone]\n{tier}budget = 0\n");
@@ -138,7 +139,7 @@ fn the_declared_tier_and_budget_decide_and_observe_stays_silent() {
         .is_none(),
         "a denied erasure never entered the union"
     );
-    common::declare(&dir, &toml(""));
+    common::declare(&dir, &toml("tier = \"observe\"\n"));
     let line = written(
         &dir,
         "r.md",

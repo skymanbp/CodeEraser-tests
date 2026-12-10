@@ -106,8 +106,9 @@ impl Tally {
         if all.rows.is_empty() {
             return;
         }
+        let armed = cancel::leg::Armed::every("observe", 0);
         let judged =
-            wire::judge(link, &all, Some(0)).unwrap_or_else(|why| panic!("cancel/1: {why}"));
+            wire::judge(link, &all, &armed).unwrap_or_else(|why| panic!("cancel/1: {why}"));
         all.rows.iter().for_each(|r| self.cell(r));
         for &i in &judged.sites {
             let (row, pair) = (&all.rows[i], &pairs[owner[i]]);

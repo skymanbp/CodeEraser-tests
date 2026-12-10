@@ -48,14 +48,30 @@ fn degraded_bit(dir: &Path) -> Option<bool> {
         .as_bool()
 }
 
-/// The observe entry a SILENT Stop audit leaves behind.
+/// The observe entry a Stop audit that does not block leaves behind
+/// (plan v2.36 step 7: it may speak, never block — its stdout is empty
+/// or one `{"systemMessage": …}` object and nothing else).
 pub fn stop_observe(dir: &Path) -> serde_json::Value {
-    super::silent_hook_observe(
-        dir,
-        &["audit", "--hook"],
-        &super::stop_envelope(dir, false),
-        "stop_audit",
-    )
+    let out = stop_voice(dir);
+    assert!(out.is_none() || out.is_some_and(|v| v["systemMessage"].is_string()));
+    let line = super::last_observe(dir);
+    assert_eq!(line["event"], "stop_audit", "feed discriminator");
+    line
+}
+
+/// One Stop audit's output object, None when it said nothing; a block
+/// or any key beside `systemMessage` is refused here — one object,
+/// never two, never both shapes.
+pub fn stop_voice(dir: &Path) -> Option<serde_json::Value> {
+    let out = super::run_hook(dir, &["audit", "--hook"], &super::stop_envelope(dir, false));
+    let out = out.trim();
+    if out.is_empty() {
+        return None;
+    }
+    let v: serde_json::Value = serde_json::from_str(out).unwrap_or_else(|e| panic!("{e}: {out:?}"));
+    let keys: Vec<&String> = v.as_object().expect("an object").keys().collect();
+    assert_eq!(keys, ["systemMessage"], "a voice, not a block: {out}");
+    Some(v)
 }
 
 /// Seed a deny-mode repo with the clone pair COMMITTED, apply one

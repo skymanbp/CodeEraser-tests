@@ -1,4 +1,6 @@
 use super::*;
+use crate::daemon::backoff::{BACKOFF_BASE, BACKOFF_CAP};
+use std::time::Duration;
 
 /// The retry budget (7.0.0, O63) driven without a spawn: open at
 /// birth; a failure closes it for BACKOFF_BASE, the next for twice

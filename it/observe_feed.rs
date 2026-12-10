@@ -69,7 +69,7 @@ fn asked_write_settles(dir: &Path) {
 /// Entry 15: the stop audit (staged b.rs = one touched duplicate);
 /// entry 16: precommit (observe mode reports but exits 0); entry 17:
 /// commitmsg — the staged set now erases a.rs's `work_1` and the
-/// message argues it away: precommit's line shape under its own event,
+/// message argues it away (refused: the tombstone class ships deny): precommit's line shape under its own event,
 /// the message's own site, session null.
 ///
 /// The Stop's four-class leg asks the daemon, and every hook above shut
@@ -99,11 +99,10 @@ fn closing_faces(dir: &Path) {
         "Drop a.rs\n\nwork_1 is no longer needed.\n",
     )
     .expect("message");
-    assert!(
-        common::run_ce(dir, &["commitmsg", ".git/COMMIT_EDITMSG"])
-            .status
-            .success()
-    );
+    // refused since plan v2.36 step 7: the tombstone class ships deny
+    // with budget 0, and the message argues the erased `work_1` away
+    let refused = common::run_ce(dir, &["commitmsg", ".git/COMMIT_EDITMSG"]);
+    assert_eq!(refused.status.code(), Some(1));
     let ask = common::prompt_envelope(dir, "remove `old_flag`");
     common::run_hook(dir, &["prompt", "--hook"], &ask);
     let tick = common::prompt_envelope(dir, "hello there");

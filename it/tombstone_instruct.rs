@@ -12,7 +12,7 @@ use serde_json::Value;
 use std::path::{Path, PathBuf};
 
 const DENY: &str = "[guard]\nmode = \"observe\"\n\n[tombstone]\ntier = \"deny\"\nbudget = 0\n";
-const OBSERVE: &str = "[guard]\nmode = \"observe\"\n";
+const OBSERVE: &str = "[guard]\nmode = \"observe\"\n\n[tombstone]\ntier = \"observe\"\n";
 
 /// A fresh repository with `toml` as its ce.toml, one commit, nothing
 /// erased.
@@ -230,18 +230,19 @@ fn commitmsg_warns_on_its_subject_and_refuses_on_an_erased_site() {
 }
 
 /// h: the Stop audit binds the session's live instruction, carries the
-/// keys on its line and does not block on an instructed site alone.
+/// keys on its line and does not block on an instructed site alone — it
+/// says the instructed warning to the user (plan v2.36 step 7).
 #[test]
 fn the_stop_audit_records_an_instructed_site_and_does_not_block() {
     let dir = repo("tomb-instruct-stop", DENY);
     prompt(&dir, "remove `retry_count`");
     std::fs::write(dir.join("notes.md"), RESIDUE).expect("notes");
-    let out = common::run_hook(
-        &dir,
-        &["audit", "--hook"],
-        &common::stop_envelope(&dir, false),
+    let voice = common::stop_voice(&dir).expect("the instructed warning is said");
+    let said = voice["systemMessage"].as_str().expect("a line");
+    assert!(
+        said.contains("write back a name the instruction asks to remove"),
+        "{said}"
     );
-    assert!(out.trim().is_empty(), "no block: {out}");
     let line = common::stop_observe(&dir);
     let t = &line["tombstone"];
     assert_eq!(

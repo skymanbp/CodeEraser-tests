@@ -23,7 +23,7 @@ pub(crate) fn erased(name: &str) -> PathBuf {
     let dir = common::tmp(name);
     common::write_doc(
         &dir,
-        "--- a.py\ndef braise_pork():\n    return 1\n--- README.md\n# Intro\n\nHello.\n--- ce.toml\n[guard]\nmode = \"observe\"\n",
+        "--- a.py\ndef braise_pork():\n    return 1\n--- README.md\n# Intro\n\nHello.\n--- ce.toml\n[guard]\nmode = \"observe\"\n\n[tombstone]\ntier = \"observe\"\n",
     );
     common::init_and_commit(&dir, "seed");
     std::fs::remove_file(dir.join("a.py")).expect("delete a.py");
@@ -84,7 +84,9 @@ fn a_name_erased_in_one_file_and_framed_in_another_is_one_site() {
     assert_eq!(sites(&t), [site("README.md", 3, "bare")], "{t}");
     assert_eq!(t["judged"]["label"], 1, "{t}");
     assert_eq!(t["judged"]["prose"], 0, "{t}");
-    assert_eq!(t["judged"]["over"], false, "no budget declared: {t}");
+    // the factory budget is 0 (plan v2.36 step 7): one site is over,
+    // and the fixture's declared observe tier keeps the Stop silent
+    assert_eq!(t["judged"]["over"], true, "{t}");
     assert!(t["erased"].as_u64().expect("erased") >= 1);
     assert!(
         t.get("erased_hashes").is_none(),
@@ -140,7 +142,7 @@ fn a_declared_ledger_is_exempt_whole_and_a_term_is_never_a_name() {
     // leaves only `braise` to bind, and the README's heading binds it
     stop_judges(
         "tomb-audit-declared",
-        "--- ce.toml\n[guard]\nmode = \"observe\"\n\n[tombstone]\nledger = [\"docs/\"]\nterms = [\"pork\"]\n\
+        "--- ce.toml\n[guard]\nmode = \"observe\"\n\n[tombstone]\ntier = \"observe\"\nledger = [\"docs/\"]\nterms = [\"pork\"]\n\
          --- docs/plan.md\n# Plan\n\n## Without braise_pork\n\n- Sides (no braise)\n\
          --- README.md\n# Intro\n\n## Without braise\n",
         &[site("README.md", 3, "bare")],
@@ -155,7 +157,7 @@ fn an_excluded_path_is_measured_by_nobody() {
     // a.py's erasure stays in it
     let t = stop_judges(
         "tomb-audit-exclude",
-        "--- ce.toml\n[guard]\nmode = \"observe\"\nexclude = [\"vendor/**\"]\n\
+        "--- ce.toml\n[guard]\nmode = \"observe\"\nexclude = [\"vendor/**\"]\n\n[tombstone]\ntier = \"observe\"\n\
          --- vendor/notes.md\n# Intro\n\n## Without braise_pork\n",
         &[],
         serde_json::json!([]),
@@ -221,7 +223,7 @@ fn an_unborn_head_erases_nothing_on_precommit_and_says_nothing_on_stop() {
     let dir = common::tmp("tomb-audit-unborn");
     common::write_doc(
         &dir,
-        "--- README.md\n# Intro (no pork)\n--- ce.toml\n[guard]\nmode = \"observe\"\n",
+        "--- README.md\n# Intro (no pork)\n--- ce.toml\n[guard]\nmode = \"observe\"\n\n[tombstone]\ntier = \"observe\"\n",
     );
     common::git(&dir, &["init", "-q"]);
     common::git(&dir, &["add", "-A"]);
