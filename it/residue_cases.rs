@@ -100,8 +100,8 @@ fn case_shape(c: &Value) {
     let (id, row, step) = (s(c, "id"), s(c, "row"), c["step"].as_u64());
     assert!(rows_of(s(c, "class")).contains(&row), "{id}: row {row:?}");
     let step = step
-        .filter(|n| *n <= 6)
-        .unwrap_or_else(|| panic!("{id}: step out of 0..=6"));
+        .filter(|n| *n <= 7)
+        .unwrap_or_else(|| panic!("{id}: step out of 0..=7"));
     assert_eq!(
         step == 0,
         LIVE.contains(&row),

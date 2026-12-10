@@ -27,8 +27,8 @@ pub struct Six {
     /// guard_added, run_added, store_alone, redefined_before, decorated,
     /// literal_term, call_term, unevaluated, pair_apart, flow_unread,
     /// guard_carried, run_indirect, redefined_used, store_unread,
-    /// bare_difference, initialized, raiser_kept
-    pub near: [usize; 17],
+    /// bare_difference, constructor, raiser_kept, explained
+    pub near: [usize; 18],
 }
 
 /// The row is one of kinds 1-3: its index 0-2.
@@ -59,8 +59,9 @@ impl Six {
             m.redefined_used,
             m.store_unread,
             m.bare_difference,
-            m.initialized,
+            m.constructor,
             m.raiser_kept,
+            m.explained,
         ];
         for (slot, n) in self.near.iter_mut().zip(counts) {
             *slot += n;
@@ -108,7 +109,7 @@ pub fn print(s: &Six) {
         n[5], n[6], n[7], n[8], n[10], n[11], n[12], n[13]
     );
     println!(
-        "  near misses: bare_difference {}, initialized {}, raiser_kept {}",
-        n[14], n[15], n[16]
+        "  near misses: bare_difference {}, constructor {}, raiser_kept {}, explained {}",
+        n[14], n[15], n[16], n[17]
     );
 }

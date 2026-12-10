@@ -6,7 +6,10 @@
 //! miss that now carries it. The always-on leg recomputes every total
 //! from those rows and checks the per-kind record docs/FPR-RESIDUE.md
 //! quotes; the ignored leg re-reads one corpus slice when its clone is
-//! given and compares site identities with the record's true sites.
+//! given and compares site identities with the record's true sites. A
+//! slice read for some kinds only (slice 5, kind 4: `kinds`) counts its
+//! events for those kinds alone, and is re-read with the same filter
+//! (CE_CANCEL_KINDS).
 
 use crate::residue_cancel_holdout::slice_of;
 use crate::residue_cancel_replay::walk;
@@ -17,16 +20,17 @@ use std::collections::BTreeSet;
 
 const RECORD: &str = "contracts/eval/cancel-holdout-v1.json";
 
-/// The near misses a false site may name: the definitions this step
-/// wrote from the holdout's false sites (cancel::Measured).
-const RULINGS: [&str; 7] = [
+/// The near misses a false site may name: the definitions steps 6 and
+/// 7 wrote from the holdout's false sites (cancel::Measured).
+const RULINGS: [&str; 8] = [
     "run_indirect",
     "guard_carried",
     "redefined_used",
     "store_unread",
     "bare_difference",
-    "initialized",
+    "constructor",
     "raiser_kept",
+    "explained",
 ];
 
 fn record() -> Value {
@@ -54,12 +58,23 @@ fn sites(r: &Value) -> Vec<(u64, &Value)> {
         .collect()
 }
 
-/// The events of each slice, summed over the corpora that read it.
-fn slice_events(r: &Value) -> [u64; 3] {
-    let mut out = [0; 3];
+/// Whether an entry (a corpus slice, a reading) was read for `kind`:
+/// no `kinds` list, or the kind in it.
+fn reads(entry: &Value, kind: u64) -> bool {
+    entry["kinds"]
+        .as_array()
+        .is_none_or(|k| k.iter().any(|x| int(x) == kind))
+}
+
+/// The events of each slice read for `kind` (None: every slice's
+/// events), summed over the corpora that read it, slices 1 to 5.
+fn slice_events(r: &Value, kind: Option<u64>) -> [u64; 5] {
+    let mut out = [0; 5];
     for c in r["corpora"].as_array().expect("corpora") {
         for s in c["slices"].as_array().expect("slices") {
-            out[int(&s["slice"]) as usize - 1] += int(&s["events"]);
+            if kind.is_none_or(|k| reads(s, k)) {
+                out[int(&s["slice"]) as usize - 1] += int(&s["events"]);
+            }
         }
     }
     out
@@ -105,8 +120,8 @@ fn final_reading(r: &Value, kind: usize, name: &str) -> [u64; 3] {
         .as_array()
         .expect("definition_after");
     let last = last.iter().map(int).max().unwrap_or(0);
-    let events: u64 = (last + 1..=3)
-        .map(|s| slice_events(r)[s as usize - 1])
+    let events: u64 = (last + 1..=5)
+        .map(|s| slice_events(r, Some(kind as u64))[s as usize - 1])
         .sum();
     let mine = sites(r)
         .into_iter()
@@ -124,7 +139,7 @@ fn final_reading(r: &Value, kind: usize, name: &str) -> [u64; 3] {
 fn the_holdout_record_adds_up_from_its_rows() {
     let r = record();
     assert_eq!(r["schema"], "ce.cancel-holdout/1");
-    assert_eq!(slice_events(&r), [2433, 2214, 2000]);
+    assert_eq!(slice_events(&r, None), [2433, 2214, 2000, 2000, 1915]);
     for (slice, s) in sites(&r) {
         site_shape(&r, slice, s);
     }
@@ -163,6 +178,7 @@ fn a_holdout_slice_reads_its_true_sites_again() {
     let base = std::env::var_os("CE_CANCEL_GATE_CLONES").expect("CE_CANCEL_GATE_CLONES");
     let name = std::env::var("CE_CANCEL_GATE_CORPUS").expect("CE_CANCEL_GATE_CORPUS");
     let slice: u64 = std::env::var("CE_CANCEL_GATE_SLICE").map_or(1, |s| s.parse().expect("n"));
+    filter_matches(&record(), &name, slice);
     let list = crate::common::tmp(&format!("cancel-gate-{name}-{slice}")).join("sites.jsonl");
     let (root, tip, shas) = slice_of(std::path::Path::new(&base), &name, slice as usize);
     let out = std::io::BufWriter::new(std::fs::File::create(&list).expect("the list"));
@@ -183,6 +199,26 @@ fn a_holdout_slice_reads_its_true_sites_again() {
         .map(|(_, s)| ident(s, "commit"))
         .collect();
     assert_eq!(got, want, "{name} slice {slice}: the sites read again");
+}
+
+/// The re-read keeps the kinds the slice was read for: CE_CANCEL_KINDS
+/// spells the slice's `kinds` (slice 5: `4`), or is unset for a slice
+/// read for every kind (the tally's own filter, residue_replay_parts).
+fn filter_matches(r: &Value, name: &str, slice: u64) {
+    let corpus = r["corpora"].as_array().expect("corpora").iter();
+    let entry = corpus
+        .filter(|c| c["name"] == name)
+        .flat_map(|c| c["slices"].as_array().expect("slices").iter())
+        .find(|s| int(&s["slice"]) == slice)
+        .unwrap_or_else(|| panic!("{name} has no slice {slice} in the record"));
+    let want: Option<String> = entry["kinds"]
+        .as_array()
+        .map(|k| k.iter().map(|x| int(x).to_string()).collect());
+    let set = std::env::var("CE_CANCEL_KINDS").ok();
+    assert_eq!(
+        set, want,
+        "{name} slice {slice}: CE_CANCEL_KINDS must spell the slice's kinds"
+    );
 }
 
 /// A site's identity: commit (under `commit`), path, line, kind.

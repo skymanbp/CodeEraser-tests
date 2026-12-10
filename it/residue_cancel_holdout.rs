@@ -82,15 +82,52 @@ pub(crate) fn slice_of(base: &Path, name: &str, slice: usize) -> (PathBuf, Strin
     (root, tip, shas)
 }
 
-#[test]
-#[ignore = "holdout instrument: run by hand, see the module header"]
-fn residue_cancel_holdout() {
+/// What a run by hand asks for: the corpus (CE_CANCEL_HOLDOUT), the
+/// clones' folder (CE_CANCEL_CLONE_ROOT) and the slice
+/// (CE_CANCEL_SLICE, 1 when unset).
+fn asked() -> (String, PathBuf, usize) {
     let name = std::env::var("CE_CANCEL_HOLDOUT").expect("CE_CANCEL_HOLDOUT names the corpus");
     let base = std::env::var_os("CE_CANCEL_CLONE_ROOT")
         .map(PathBuf::from)
         .expect("CE_CANCEL_CLONE_ROOT names the clones' folder");
-    let slice: usize =
-        std::env::var("CE_CANCEL_SLICE").map_or(1, |s| s.parse().expect("a slice number"));
+    let slice = std::env::var("CE_CANCEL_SLICE").map_or(1, |s| s.parse().expect("a slice number"));
+    (name, base, slice)
+}
+
+/// The slices' windows alone, before any is read (the pre-registration
+/// of a further slice): for CE_CANCEL_HOLDOUT, slices 1 to
+/// CE_CANCEL_SLICE, each one line - newest, oldest, commits - read by
+/// the same `window` and `before` the reading uses, no commit walked; a
+/// slice with no history before it says so and ends the list.
+#[test]
+#[ignore = "holdout instrument: run by hand, see the module header"]
+fn residue_cancel_window() {
+    let (name, base, last) = asked();
+    let (root, tip, mut shas) = window(&base, &name);
+    for n in 1..=last {
+        if n > 1 {
+            let earlier = std::panic::catch_unwind(|| before(&root, &tip, &shas));
+            let Ok(next) = earlier else {
+                println!("window {name} slice {n}: no history before slice {}", n - 1);
+                return;
+            };
+            shas = next;
+        }
+        let (newest, oldest) = (
+            shas.first().expect("a commit"),
+            shas.last().expect("a commit"),
+        );
+        println!(
+            "window {name} slice {n}: newest {newest} oldest {oldest} commits {}",
+            shas.len()
+        );
+    }
+}
+
+#[test]
+#[ignore = "holdout instrument: run by hand, see the module header"]
+fn residue_cancel_holdout() {
+    let (name, base, slice) = asked();
     let (root, tip, shas) = slice_of(&base, &name, slice);
     let p = Public {
         run: Run::open("CE_CANCEL_SITES_OUT"),

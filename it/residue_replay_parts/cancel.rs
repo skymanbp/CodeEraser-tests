@@ -10,7 +10,10 @@
 //! fixed bit; and the near misses beside them. Each site's identity
 //! goes to a list, its before / after window to a second list (for the
 //! viewer), each `rearity` near miss's identity to a third; stdout gets
-//! the integers alone (`print`).
+//! the integers alone (`print`). CE_CANCEL_KINDS (digits, e.g. `4`;
+//! unset = every kind) keeps the rows of those kinds only: the others
+//! are dropped before the judgment, so they are neither judged, counted
+//! as candidates or sites, nor written to a list (`kept`).
 
 use super::cancel_six::{Six, slot};
 use codeeraser::cancel::stub::Class;
@@ -96,8 +99,9 @@ impl Tally {
             self.unparsed += m.unparsed;
             self.near_of(&m);
             write_rearity(lists, tag, p, &m.rearity);
-            owner.extend(std::iter::repeat_n(i, m.rows.len()));
-            all.rows.extend(m.rows);
+            let rows: Vec<Row> = m.rows.into_iter().filter(kept).collect();
+            owner.extend(std::iter::repeat_n(i, rows.len()));
+            all.rows.extend(rows);
         }
         if all.rows.is_empty() {
             return;
@@ -158,6 +162,16 @@ impl Tally {
         };
         self.hollowed[bucket(r.tokens, &TOKENS4)][stub] += 1;
     }
+}
+
+/// Whether a reading keeps the row: its kind among CE_CANCEL_KINDS's
+/// digits, or the variable unset.
+fn kept(row: &Row) -> bool {
+    static KINDS: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    let kinds = KINDS.get_or_init(|| std::env::var("CE_CANCEL_KINDS").ok());
+    kinds
+        .as_deref()
+        .is_none_or(|k| k.contains(char::from(b'0' + row.kind)))
 }
 
 /// One identity line per `rearity` near miss (its after line).
