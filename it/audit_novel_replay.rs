@@ -54,7 +54,7 @@ fn audit_novel_replay() {
         rows.push(row);
     }
     assert!(!rows.is_empty(), "CE_NOVEL_CORPUS names no corpus");
-    if std::env::var_os("CE_BLESS").is_some() {
+    if crate::facts::blessing() {
         bless(&rows);
     }
 }
