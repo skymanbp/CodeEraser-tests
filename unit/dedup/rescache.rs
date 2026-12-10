@@ -14,6 +14,25 @@ fn open(root: &Path) -> Index {
     Index::open(&root.join(".ce/index.db"), Params::default()).unwrap()
 }
 
+/// The slot key the shipped filter reads on `root`, its index open.
+fn shipped_slot(root: &Path) -> (Index, i64, Filter) {
+    let f = Filter {
+        min_tokens: Params::default().guarantee(),
+        min_distinct: crate::dedup::pairs::default_min_distinct(),
+    };
+    let idx = open(root);
+    let d = digest(idx.raw()).unwrap();
+    (idx, d, f)
+}
+
+/// The real pipeline answers on `root` (nothing shared), and the
+/// scratch root goes.
+fn recomputes_nothing(root: &Path, why: &str) {
+    let (found, _) = analyze(root, None, None, None).unwrap();
+    assert!(found.blocks.is_empty(), "{why}");
+    let _ = std::fs::remove_dir_all(root);
+}
+
 fn poison() -> Blocks {
     Blocks {
         blocks: vec![crate::dedup::pairs::Block {
@@ -25,6 +44,8 @@ fn poison() -> Blocks {
             b_end: 4,
             tokens: 99,
             distinct: 99,
+            a_tok: 0,
+            b_tok: 0,
         }],
         groups: Vec::new(),
         hot_chained: 0,
@@ -43,21 +64,14 @@ fn the_hit_path_serves_the_slot_and_a_content_move_invalidates_it() {
     let root = seeded("rescache-poison");
     let (found, _) = analyze(&root, None, None, None).unwrap();
     assert!(found.blocks.is_empty(), "two tiny files share nothing");
-    let f = Filter {
-        min_tokens: Params::default().guarantee(),
-        min_distinct: crate::dedup::pairs::default_min_distinct(),
-    };
-    let idx = open(&root);
-    let d = digest(idx.raw()).unwrap();
+    let (idx, d, f) = shipped_slot(&root);
     store(idx.raw(), d, f, &poison()).unwrap();
     drop(idx);
     let (served, _) = analyze(&root, None, None, None).unwrap();
     assert_eq!(served.blocks.len(), 1, "the poisoned slot must be served");
     assert_eq!(served.blocks[0].a_file, "poison.rs");
     std::fs::write(root.join("a.rs"), "fn a() { let x = 3; }\n").unwrap();
-    let (fresh, _) = analyze(&root, None, None, None).unwrap();
-    assert!(fresh.blocks.is_empty(), "a moved digest recomputes");
-    let _ = std::fs::remove_dir_all(&root);
+    recomputes_nothing(&root, "a moved digest recomputes");
 }
 
 /// A run that recomputed must leave the slot describing ITS
@@ -156,4 +170,38 @@ fn the_slot_key_moves_with_the_package_the_hot_cap_and_the_rule() {
     );
     drop(idx);
     let _ = std::fs::remove_dir_all(&root);
+}
+
+/// A slot written before blocks carried their token offsets (plan v2.36
+/// step 7) does not parse into today's block: a cache MISS, and the real
+/// pipeline answers — never an error, never a block with made-up
+/// offsets.
+#[test]
+fn a_slot_without_token_offsets_is_a_miss_and_recomputes() {
+    let root = seeded("rescache-old-slot");
+    analyze(&root, None, None, None).unwrap();
+    let (idx, d, f) = shipped_slot(&root);
+    let mut old = serde_json::to_value(poison()).unwrap();
+    for b in old["blocks"].as_array_mut().unwrap() {
+        let b = b.as_object_mut().unwrap();
+        assert!(b.remove("a_tok").is_some() && b.remove("b_tok").is_some());
+    }
+    idx.raw()
+        .execute(
+            "INSERT OR REPLACE INTO result_cache (k, digest, min_tokens, min_distinct, blocks)
+             VALUES (1, ?1, ?2, ?3, ?4)",
+            (
+                d,
+                f.min_tokens as i64,
+                f.min_distinct as i64,
+                old.to_string(),
+            ),
+        )
+        .unwrap();
+    assert!(
+        load(idx.raw(), d, f).unwrap().is_none(),
+        "an old slot is a miss"
+    );
+    drop(idx);
+    recomputes_nothing(&root, "the pipeline answered, not the slot");
 }

@@ -16,6 +16,9 @@
 //! not mount that module.
 mod arch_face;
 mod audit_bypass;
+mod audit_novel;
+mod audit_novel_gate;
+mod audit_novel_replay;
 mod audit_stop;
 mod baseline_bridge;
 mod baseline_ledgers;

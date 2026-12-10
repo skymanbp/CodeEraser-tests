@@ -20,7 +20,7 @@
 use super::Intercept;
 use crate::common::blob;
 use codeeraser::corelink::{Link, judged};
-use codeeraser::dedup::relocate::{self, CAP, KIND, occurrences};
+use codeeraser::dedup::relocate::{self, CAP, KIND, tree::occurrences};
 use codeeraser::dedup::tokens;
 use codeeraser::scan::lang::Lang;
 use std::collections::{BTreeMap, BTreeSet};

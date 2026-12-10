@@ -244,8 +244,8 @@ pub const RETIRED: [(u64, &str); 64] = [
         "v2.35 imports lane 2026-11-12 (the module header gives no token (Haskell's import family is ['import', 'header'], TOKENIZER_REV 5), so the two modules' export lists no longer carry core/app/CE/Docdup/Cost.hs 5-145 against core/app/CE/Graph/Cost.hs 14-155 (99 tokens)) - this anchored member (REANCHORED successor of 10644037952343320839) left the baseline with that block (ce.toml dedup budget 28 -> 10)",
     ),
     (
-        8277309085554555782,
-        "v2.35 imports lane 2026-11-12 (the import family gives no token (TOKENIZER_REV 5), so core/test/AuditProps.hs 17-27 against core/test/TrendProps.hs 19-29 (60 tokens) no longer reaches 50 tokens without its import lines) - this anchored member (REANCHORED successor of 6931640579431850328) left the baseline with that block (ce.toml dedup budget 28 -> 10)",
+        13442659180930832101,
+        "v2.36 step 7 novel lane 2026-12-10 (core/test/AuditProps.hs gained the novelRow import and five legs in the header and battery run it shared with core/test/SplitProps.hs, so AuditProps.hs 3-35 against SplitProps.hs 3-36 (51 tokens) no longer forms one block; the same run now pairs AuditProps.hs 3-32 with core/test/TrendProps.hs (74 tokens), so member 8277309085554555782 is seated again and its v2.35 imports-lane row left this ledger) - this anchored member (REANCHORED successor of 4432215216987320809) left the baseline with that block (ce.toml dedup budget stays 10)",
     ),
     (
         11777542260286451750,

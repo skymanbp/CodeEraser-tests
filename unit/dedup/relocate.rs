@@ -1,3 +1,4 @@
+use super::tree::occurrences;
 use super::*;
 use serde_json::json;
 

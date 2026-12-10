@@ -22,7 +22,7 @@ use crate::common::changed;
 use crate::common::policy::Blobs;
 use codeeraser::dedup::index::Instance;
 use codeeraser::dedup::pairs::{self, Filter, Streams, default_min_distinct};
-use codeeraser::dedup::relocate::occurrences;
+use codeeraser::dedup::relocate::tree::occurrences;
 use codeeraser::dedup::tokens::fnv1a_fields;
 use codeeraser::dedup::{Params, tokens, winnow};
 use codeeraser::scan::lang::Lang;

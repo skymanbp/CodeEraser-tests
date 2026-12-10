@@ -12,6 +12,8 @@ fn block(a: &str, b: &str) -> Block {
         b_end: 28,
         tokens: 60,
         distinct: 20,
+        a_tok: 0,
+        b_tok: 0,
     }
 }
 
@@ -57,6 +59,8 @@ fn the_request_carries_the_verdicts_as_rows_and_the_paths_as_references() {
         fail: true,
         dups: 5,
         shown: vec![block("a.rs", "b.rs")],
+        novel: Ok(0),
+        work: 0,
     };
     let t = leg("deny", over(), 0);
     let said = Said {
@@ -187,7 +191,7 @@ fn an_instructed_site_alone_makes_the_stop_speak() {
     let at = |tomb| Said {
         tomb,
         git: true,
-        stop: Some([0, 0, 0]),
+        stop: Some([0, 0, 0, 2]),
         ..Said::bare(Face::Stop)
     };
     assert!(at(Some(&t)).speaks());
