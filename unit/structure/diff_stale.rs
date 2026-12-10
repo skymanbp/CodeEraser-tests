@@ -134,7 +134,7 @@ fn blocks(d: &mut Draw, c: &Case) -> crate::dedup::pairs::Blocks {
     let blocks: Vec<Value> = (0..d.under(5))
         .map(|_| {
             let (a, b) = (file(d), file(d));
-            json!({"a_file": a, "a_start": 1, "a_end": 9, "b_file": b, "b_start": 1, "b_end": 9, "tokens": 60, "distinct": 9})
+            json!({"a_file": a, "a_start": 1, "a_end": 9, "b_file": b, "b_start": 1, "b_end": 9, "tokens": 60, "distinct": 9, "a_tok": 0, "b_tok": 0})
         })
         .collect();
     let all = json!({"blocks": blocks, "groups": [], "hot_chained": 0, "stale_skipped": 0,
